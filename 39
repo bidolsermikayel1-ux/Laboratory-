@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class SeatGrid
+{
+    private int rows;
+    private int cols;
+    private List<string> students;
+    private List<(string, string)> friendshipPairs;
+    private List<(string, string)> flaggedPairs;
+    private string[,] seatingArrangement;
+    private Random random;
+
+    public SeatGrid(int rows, int cols, List<string> students, List<(string, string)> friendshipPairs, List<(string, string)> flaggedPairs, int? seed = null)
+    {
+        this.rows = rows;
+        this.cols = cols;
+        this.students = students;
+        this.friendshipPairs = friendshipPairs;
+        this.flaggedPairs = flaggedPairs;
+        this.seatingArrangement = new string[rows, cols];
+        this.random = seed.HasValue ? new Random(seed.Value) : new Random();
+
+        bool success = RandomizeSeating(100); 
+        if (!success)
+        {
+            Console.WriteLine("Warning: Could not satisfy all constraints.");
+        }
+    }
+
+    private bool RandomizeSeating(int maxRetries)
+    {
+        for (int attempt = 0; attempt < maxRetries; attempt++)
+        {
+            List<string> shuffledStudents = students.OrderBy(x => random.Next()).ToList();
+            ClearSeating();
+
+            int studentIndex = 0;
+            for (int i = 0; i < rows; i++)
+            {
+                for (int j = 0; j < cols; j++)
+                {
+                    if (studentIndex < shuffledStudents.Count)
+                    {
+                        seatingArrangement[i, j] = shuffledStudents[studentIndex];
+                        studentIndex++;
+                    }
+                }
+            }
+
+            if (ValidateConstraints())
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private bool ValidateConstraints()
+    {
+        
+        for (int i = 0; i < rows; i++)
+        {
+            for (int j = 0; j < cols; j++)
+            {
+                string student = seatingArrangement[i, j];
+                if (string.IsNullOrEmpty(student)) continue;
+
+                
+                int[] rowOffsets = { -1, 0, 1, 0 };
+                int[] colOffsets = { 0, -1, 0, 1 };
+
+                for (int k = 0; k < 4; k++)
+                {
+                    int newRow = i + rowOffsets[k];
+                    int newCol = j + colOffsets[k];
+
+                    if (newRow >= 0 && newRow < rows && newCol >= 0 && newCol < cols)
+                    {
+                        string adjacentStudent = seatingArrangement[newRow, newCol];
+                        if (string.IsNullOrEmpty(adjacentStudent)) continue;
+
+                        if (flaggedPairs.Contains((student, adjacentStudent)) || flaggedPairs.Contains((adjacentStudent, student)))
+                        {
+                            return false; 
+                        }
+                    }
+                }
+            }
+        }
+
+        
+
+        return true;
+    }
+
+    private void ClearSeating()
+    {
+        for (int i = 0; i < rows; i++)
+        {
+            for (int j = 0; j < cols; j++)
+            {
+                seatingArrangement[i, j] = null;
+            }
+        }
+    }
+
+    public void PrintSeatingArrangement()
+    {
+        Console.WriteLine("Seating Arrangement:");
+        for (int i = 0; i < rows; i++)
+        {
+            for (int j = 0; j < cols; j++)
+            {
+                Console.Write(string.IsNullOrEmpty(seatingArrangement[i, j]) ? "[Empty]\t" : $"[{seatingArrangement[i, j]}]\t");
+            }
+            Console.WriteLine();
+        }
+    }
+}
+
+public class ClassroomExamSeatingRandomizer
+{
+    public static void Main(string[] args)
+    {
+        
+        List<string> students = new List<string> { "Alice", "Bob", "Charlie", "David", "Eve", "Frank", "Grace", "Henry", "Ivy", "Jack" };
+        List<(string, string)> friendshipPairs = new List<(string, string)> { ("Alice", "Bob"), ("Charlie", "David") };
+        List<(string, string)> flaggedPairs = new List<(string, string)> { ("Alice", "Frank"), ("Bob", "Eve") };
+        int rows = 3;
+        int cols = 4;
+
+        int? seed = 12345; 
+        SeatGrid seatGrid = new SeatGrid(rows, cols, students, friendshipPairs, flaggedPairs, seed);
+        seatGrid.PrintSeatingArrangement();
+
+        Console.WriteLine($"\nSeed used: {seed}");
+    }
+}

@@ -1,0 +1,99 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+public class FileName
+{
+    public string BaseName { get; set; }
+    public int Version { get; set; }
+
+    public FileName(string name)
+    {
+        ParseName(name);
+    }
+
+    private void ParseName(string name)
+    {
+        string pattern = @"^(.*?)(?:\(v(\d+)\))?$"; 
+        Match match = Regex.Match(name, pattern);
+
+        if (match.Success)
+        {
+            BaseName = match.Groups[1].Value.Trim();
+            if (!string.IsNullOrEmpty(match.Groups[2].Value))
+            {
+                Version = int.Parse(match.Groups[2].Value);
+            }
+            else
+            {
+                Version = 0;
+            }
+        }
+        else
+        {
+            BaseName = name;
+            Version = 0;
+        }
+    }
+
+    public string GetName()
+    {
+        if (Version > 0)
+        {
+            return $"{BaseName}(v{Version})";
+        }
+        else
+        {
+            return BaseName;
+        }
+    }
+}
+
+public class FileNameVersioning
+{
+    public static List<string> EnsureUniqueFileNames(List<string> originalNames, List<string> newNames)
+    {
+        List<string> allNames = originalNames.ToList(); 
+
+        foreach (string newName in newNames)
+        {
+            string uniqueName = GetUniqueFileName(allNames, newName);
+            allNames.Add(uniqueName);
+        }
+
+        return allNames;
+    }
+
+    private static string GetUniqueFileName(List<string> existingNames, string newName)
+    {
+        FileName fileName = new FileName(newName);
+        string baseName = fileName.BaseName;
+        int version = fileName.Version;
+
+        string uniqueName = fileName.GetName();
+        int counter = 1;
+
+        while (existingNames.Any(n => string.Equals(n, uniqueName, StringComparison.OrdinalIgnoreCase)))
+        {
+            uniqueName = $"{baseName}(v{version + counter})";
+            counter++;
+        }
+
+        return uniqueName;
+    }
+
+    public static void Main(string[] args)
+    {
+        List<string> originalNames = new List<string> { "document", "image(v1)", "report", "document(v2)" };
+        List<string> newNames = new List<string> { "document", "Image", "data", "report(v1)", "document" };
+
+        List<string> uniqueNames = EnsureUniqueFileNames(originalNames, newNames);
+
+        Console.WriteLine("Unique File Names:");
+        foreach (string name in uniqueNames)
+        {
+            Console.WriteLine(name);
+        }
+    }
+}

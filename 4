@@ -1,0 +1,125 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class LibraryItem
+{
+    public string Type { get; set; }
+    public DateTime DueDate { get; set; }
+    public DateTime ReturnDate { get; set; }
+
+    public LibraryItem(string type, DateTime dueDate, DateTime returnDate)
+    {
+        Type = type;
+        DueDate = dueDate;
+        ReturnDate = returnDate;
+    }
+
+    public int LateDays()
+    {
+        TimeSpan difference = ReturnDate - DueDate;
+        int lateDays = difference.Days;
+        return Math.Max(0, lateDays); 
+    }
+
+    public decimal Fee()
+    {
+        int late = LateDays();
+        if (late <= 2)
+        {
+            return 0; 
+        }
+
+        decimal perDayFee = 0;
+        switch (Type.ToLower())
+        {
+            case "book":
+                perDayFee = 0.10m;
+                break;
+            case "dvd":
+                perDayFee = 0.50m;
+                break;
+            case "mag":
+                perDayFee = 0.25m;
+                break;
+            default:
+                Console.WriteLine("Unknown item type, setting fee to 0.");
+                break;
+        }
+        return (late - 2) * perDayFee;
+    }
+}
+
+public class LateFeeSimulator
+{
+    public static void Main(string[] args)
+    {
+        Console.Write("Enter the number of borrowed items: ");
+        int numberOfItems = int.Parse(Console.ReadLine());
+
+        List<LibraryItem> items = new List<LibraryItem>();
+        for (int i = 0; i < numberOfItems; i++)
+        {
+            Console.WriteLine($"\nEnter data for item {i + 1}:");
+
+            string type = GetValidItemType();
+            DateTime dueDate = GetValidDate("due");
+            DateTime returnDate = GetValidDate("return");
+
+            LibraryItem item = new LibraryItem(type, dueDate, returnDate);
+            items.Add(item);
+        }
+
+        decimal totalFees = 0;
+        foreach (LibraryItem item in items)
+        {
+            totalFees += item.Fee();
+        }
+
+        decimal maxFeeCap = 10.00m;
+        totalFees = Math.Min(totalFees, maxFeeCap);
+
+        Console.WriteLine($"\nTotal late fees: {totalFees:F2}");
+
+        
+        LibraryItem highestOffender = items.OrderByDescending(item => item.Fee()).FirstOrDefault();
+        if (highestOffender != null)
+        {
+            Console.WriteLine($"Highest offender: Type={highestOffender.Type}, Due={highestOffender.DueDate.ToShortDateString()}, Return={highestOffender.ReturnDate.ToShortDateString()}, Fee={highestOffender.Fee():F2}");
+        }
+        else
+        {
+            Console.WriteLine("No late fees incurred.");
+        }
+    }
+
+    static string GetValidItemType()
+    {
+        string type;
+        while (true)
+        {
+            Console.Write("Enter item type (book/DVD/mag): ");
+            type = Console.ReadLine().ToLower();
+            if (type == "book" || type == "dvd" || type == "mag")
+            {
+                return type;
+            }
+            Console.WriteLine("Invalid item type. Please enter 'book', 'DVD', or 'mag'.");
+        }
+    }
+
+    static DateTime GetValidDate(string dateType)
+    {
+        DateTime date;
+        while (true)
+        {
+            Console.Write($"Enter {dateType} date (yyyy-MM-dd): ");
+            string dateString = Console.ReadLine();
+            if (DateTime.TryParse(dateString, out date))
+            {
+                return date;
+            }
+            Console.WriteLine("Invalid date format. Please use yyyy-MM-dd.");
+        }
+    }
+}

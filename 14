@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Booking
+{
+    public DateTime StartDate { get; set; }
+    public DateTime EndDate { get; set; }
+
+    public Booking(DateTime startDate, DateTime endDate)
+    {
+        if (startDate > endDate)
+        {
+            throw new ArgumentException("Start date cannot be later than end date.");
+        }
+
+        StartDate = startDate;
+        EndDate = endDate;
+    }
+
+    public Dictionary<DateTime, int> GetDailyCounts()
+    {
+        Dictionary<DateTime, int> dailyCounts = new Dictionary<DateTime, int>();
+        for (DateTime date = StartDate; date <= EndDate; date = date.AddDays(1))
+        {
+            dailyCounts[date.Date] = 1; 
+        }
+        return dailyCounts;
+    }
+
+    public override string ToString()
+    {
+        return $"Start: {StartDate.ToShortDateString()}, End: {EndDate.ToShortDateString()}";
+    }
+}
+
+public class DateRangeAggregator
+{
+    public static Dictionary<DateTime, int> AggregateBookings(List<Booking> bookings, int year, int month)
+    {
+        
+        List<Booking> relevantBookings = bookings.Where(b =>
+            (b.StartDate.Year <= year && b.StartDate.Month <= month && b.EndDate.Year >= year && b.EndDate.Month >= month)
+        ).ToList();
+
+        Dictionary<DateTime, int> aggregatedCounts = new Dictionary<DateTime, int>();
+
+        
+        int daysInMonth = DateTime.DaysInMonth(year, month);
+        for (int day = 1; day <= daysInMonth; day++)
+        {
+            aggregatedCounts[new DateTime(year, month, day)] = 0;
+        }
+
+        
+        foreach (Booking booking in relevantBookings)
+        {
+            DateTime startDate = booking.StartDate.Year == year && booking.StartDate.Month == month ? booking.StartDate : new DateTime(year, month, 1);
+            DateTime endDate = booking.EndDate.Year == year && booking.EndDate.Month == month ? booking.EndDate : new DateTime(year, month, daysInMonth);
+
+            for (DateTime date = startDate; date <= endDate; date = date.AddDays(1))
+            {
+                if (aggregatedCounts.ContainsKey(date.Date))
+                {
+                    aggregatedCounts[date.Date]++;
+                }
+            }
+        }
+
+        return aggregatedCounts;
+    }
+
+    public static List<Booking> MergeOverlappingBookings(List<Booking> bookings)
+    {
+        List<Booking> mergedBookings = new List<Booking>();
+        List<Booking> sortedBookings = bookings.OrderBy(b => b.StartDate).ToList();
+
+        if (sortedBookings.Count == 0) return mergedBookings;
+
+        Booking currentBooking = sortedBookings[0];
+
+        for (int i = 1; i < sortedBookings.Count; i++)
+        {
+            Booking nextBooking = sortedBookings[i];
+
+            if (nextBooking.StartDate <= currentBooking.EndDate)
+            {
+                
+                currentBooking.EndDate = Max(currentBooking.EndDate, nextBooking.EndDate);
+            }
+            else
+            {
+                
+                mergedBookings.Add(currentBooking);
+                currentBooking = nextBooking;
+            }
+        }
+       
+        mergedBookings.Add(currentBooking);
+
+        return mergedBookings;
+    }
+
+    private static DateTime Max(DateTime a, DateTime b)
+    {
+        return a > b ? a : b;
+    }
+
+    public static void Main(string[] args)
+    {
+        
+        List<Booking> bookings = new List<Booking>
+        {
+            new Booking(new DateTime(2024, 1, 5), new DateTime(2024, 1, 10)),
+            new Booking(new DateTime(2024, 1, 8), new DateTime(2024, 1, 12)), 
+            new Booking(new DateTime(2024, 1, 15), new DateTime(2024, 1, 20)),
+            new Booking(new DateTime(2024, 1, 22), new DateTime(2024, 1, 25)),
+            new Booking(new DateTime(2024, 2, 1), new DateTime(2024, 2, 10)),  
+            new Booking(new DateTime(2023, 12, 20), new DateTime(2024, 1, 7)) 
+        };
+
+        int year = 2024;
+        int month = 1;
+
+        Dictionary<DateTime, int> dailyCounts = AggregateBookings(bookings, year, month);
+
+        Console.WriteLine($"Daily Booking Counts for {year}-{month}:");
+        foreach (var kvp in dailyCounts)
+        {
+            Console.WriteLine($"{kvp.Key.ToShortDateString()}: {kvp.Value}");
+        }
+
+        List<Booking> mergedBookings = MergeOverlappingBookings(bookings);
+        Console.WriteLine("\nMerged Bookings:");
+        foreach (Booking booking in mergedBookings)
+        {
+            Console.WriteLine(booking);
+        }
+    }
+}

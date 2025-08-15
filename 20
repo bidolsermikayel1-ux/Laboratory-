@@ -1,0 +1,114 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Asset
+{
+    public string Currency { get; set; }
+    public decimal Amount { get; set; }
+
+    public Asset(string currency, decimal amount)
+    {
+        Currency = currency;
+        Amount = amount;
+    }
+}
+
+public class FXRate
+{
+    public DateTime Date { get; set; }
+    public string Currency { get; set; }
+    public decimal Rate { get; set; }
+
+    public FXRate(DateTime date, string currency, decimal rate)
+    {
+        Date = date;
+        Currency = currency;
+        Rate = rate;
+    }
+}
+
+public class PortfolioEvaluator
+{
+    private List<Asset> assets;
+    private List<FXRate> fxRates;
+    private DateTime valuationDate;
+
+    public PortfolioEvaluator(List<Asset> assets, List<FXRate> fxRates, DateTime valuationDate)
+    {
+        this.assets = assets;
+        this.fxRates = fxRates;
+        this.valuationDate = valuationDate;
+    }
+
+    public List<(Asset Asset, decimal HomeCurrencyValue)> EvaluatePortfolio(int staleDaysThreshold = 30)
+    {
+        List<(Asset Asset, decimal HomeCurrencyValue)> evaluatedAssets = new List<(Asset, decimal)>();
+
+        foreach (Asset asset in assets)
+        {
+           
+            FXRate latestRate = fxRates.Where(r => r.Currency == asset.Currency && r.Date <= valuationDate)
+                                        .OrderByDescending(r => r.Date)
+                                        .FirstOrDefault();
+
+            if (latestRate == null)
+            {
+                Console.WriteLine($"Warning: No FX rate found for {asset.Currency} on or before {valuationDate:d}. Skipping asset.");
+                continue;
+            }
+
+            
+            TimeSpan age = valuationDate - latestRate.Date;
+            if (age.Days > staleDaysThreshold)
+            {
+                Console.WriteLine($"Warning: FX rate for {asset.Currency} is stale ({(int)age.TotalDays} days old). Using rate from {latestRate.Date:d}.");
+            }
+
+            
+            decimal homeCurrencyValue = asset.Amount * latestRate.Rate;
+            evaluatedAssets.Add((asset, homeCurrencyValue));
+        }
+
+        
+        evaluatedAssets = evaluatedAssets.OrderByDescending(a => a.HomeCurrencyValue).ToList();
+
+        return evaluatedAssets;
+    }
+
+    public static void Main(string[] args)
+    {
+        
+        List<Asset> assets = new List<Asset>
+        {
+            new Asset("USD", 1000),
+            new Asset("EUR", 500),
+            new Asset("JPY", 100000),
+            new Asset("GBP", 200)
+        };
+
+        List<FXRate> fxRates = new List<FXRate>
+        {
+            new FXRate(new DateTime(2024, 1, 20), "USD", 1.0m),
+            new FXRate(new DateTime(2024, 1, 20), "EUR", 1.10m),
+            new FXRate(new DateTime(2024, 1, 15), "JPY", 0.009m),
+            new FXRate(new DateTime(2024, 1, 25), "GBP", 1.30m),
+            new FXRate(new DateTime(2024, 1, 10), "JPY", 0.008m)
+        };
+
+        DateTime valuationDate = new DateTime(2024, 1, 27);
+
+        PortfolioEvaluator evaluator = new PortfolioEvaluator(assets, fxRates, valuationDate);
+        List<(Asset Asset, decimal HomeCurrencyValue)> evaluatedPortfolio = evaluator.EvaluatePortfolio();
+
+        Console.WriteLine($"Portfolio Valuation ({valuationDate:d}):");
+        decimal totalValue = 0;
+        foreach (var (asset, homeCurrencyValue) in evaluatedPortfolio)
+        {
+            Console.WriteLine($"- {asset.Currency} {asset.Amount}: {homeCurrencyValue:F2}");
+            totalValue += homeCurrencyValue;
+        }
+
+        Console.WriteLine($"Total Portfolio Value: {totalValue:F2}");
+    }
+}

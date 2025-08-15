@@ -1,0 +1,94 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Item
+{
+    public string Name;
+    public decimal Price;
+    public Item(string n, decimal p) { Name = n; Price = Math.Max(0, p); }
+}
+
+public class Diner
+{
+    public string Name;
+    public List<Item> Items = new List<Item>();
+    public decimal Tip;
+    public Diner(string n, decimal t) { Name = n; Tip = t; }
+    public decimal Subtotal() => Items.Sum(i => i.Price);
+}
+
+public class Splitter
+{
+    public static void Main(string[] args)
+    {
+        Console.Write("Service Charge %: ");
+        decimal service = decimal.Parse(Console.ReadLine()) / 100;
+
+        List<Item> menu = GetMenu();
+        List<Diner> diners = GetDiners();
+        Assign(menu, diners);
+
+        decimal total = 0;
+        Console.WriteLine("\n--- Bill ---");
+        foreach (var d in diners)
+        {
+            decimal sub = d.Subtotal();
+            decimal serv = sub * service;
+            decimal tip = (sub + serv) * d.Tip / 100;
+            decimal tot = sub + serv + tip;
+            Console.WriteLine($"{d.Name}: Sub={sub:F2}, Serv={serv:F2}, Tip={tip:F2}, Total={tot:F2}");
+            total += tot;
+        }
+        Console.WriteLine($"Total: {total:F2}");
+    }
+
+    static List<Item> GetMenu()
+    {
+        Console.Write("Menu Items: ");
+        int count = int.Parse(Console.ReadLine());
+        var items = new List<Item>();
+        for (int i = 0; i < count; i++)
+        {
+            Console.Write($"Item {i + 1} Name: "); string name = Console.ReadLine();
+            Console.Write($"Item {i + 1} Price: "); decimal price = decimal.Parse(Console.ReadLine());
+            items.Add(new Item(name, price));
+        }
+        return items;
+    }
+
+    static List<Diner> GetDiners()
+    {
+        Console.Write("Diners: ");
+        int count = int.Parse(Console.ReadLine());
+        var diners = new List<Diner>();
+        for (int i = 0; i < count; i++)
+        {
+            Console.Write($"Diner {i + 1} Name: "); string name = Console.ReadLine();
+            Console.Write($"Diner {i + 1} Tip %: "); decimal tip = decimal.Parse(Console.ReadLine());
+            diners.Add(new Diner(name, tip));
+        }
+        return diners;
+    }
+
+    static void Assign(List<Item> menu, List<Diner> diners)
+    {
+        Console.WriteLine("\nAssign items (diner name or 'shared'):");
+        foreach (var item in menu)
+        {
+            Console.Write($"Assign '{item.Name}': ");
+            string input = Console.ReadLine().ToLower();
+            if (input == "shared")
+            {
+                decimal share = item.Price / diners.Count;
+                foreach (var d in diners) d.Items.Add(new Item(item.Name + "(shared)", share));
+            }
+            else
+            {
+                var diner = diners.FirstOrDefault(d => d.Name.ToLower() == input);
+                if (diner != null) diner.Items.Add(item);
+                else Console.WriteLine($"Diner '{input}' not found.");
+            }
+        }
+    }
+}

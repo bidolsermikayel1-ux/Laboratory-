@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class SeatingPlan
+{
+    private int rows;
+    private int cols;
+    private string[,] seats;
+    private List<string> names;
+    private List<(string, string)> mustSitTogether;
+    private List<(string, string)> mustSeparate;
+
+    public SeatingPlan(int rows, int cols, List<string> names, List<(string, string)> mustSitTogether, List<(string, string)> mustSeparate)
+    {
+        this.rows = rows;
+        this.cols = cols;
+        this.seats = new string[rows, cols];
+        this.names = names;
+        this.mustSitTogether = mustSitTogether;
+        this.mustSeparate = mustSeparate;
+    }
+
+    public bool Solve()
+    {
+        return SolveRecursive(0);
+    }
+
+    private bool SolveRecursive(int index)
+    {
+        if (index == names.Count)
+        {
+            return IsValidSeating();
+        }
+
+        string name = names[index];
+
+        for (int row = 0; row < rows; row++)
+        {
+            for (int col = 0; col < cols; col++)
+            {
+                if (seats[row, col] == null)
+                {
+                    seats[row, col] = name;
+
+                    if (SolveRecursive(index + 1))
+                    {
+                        return true;
+                    }
+
+                    seats[row, col] = null; 
+                }
+            }
+        }
+
+        return false; 
+    }
+
+    private bool IsValidSeating()
+    {
+        
+        foreach (var (name1, name2) in mustSitTogether)
+        {
+            (int row1, int col1) = FindSeat(name1);
+            (int row2, int col2) = FindSeat(name2);
+
+            if (row1 == -1 || row2 == -1) continue; 
+
+            if (!AreAdjacent(row1, col1, row2, col2))
+            {
+                return false;
+            }
+        }
+
+        
+        foreach (var (name1, name2) in mustSeparate)
+        {
+            (int row1, int col1) = FindSeat(name1);
+            (int row2, int col2) = FindSeat(name2);
+
+            if (row1 == -1 || row2 == -1) continue; 
+
+            if (AreAdjacent(row1, col1, row2, col2))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private (int, int) FindSeat(string name)
+    {
+        for (int row = 0; row < rows; row++)
+        {
+            for (int col = 0; col < cols; col++)
+            {
+                if (seats[row, col] == name)
+                {
+                    return (row, col);
+                }
+            }
+        }
+        return (-1, -1); 
+    }
+
+    private bool AreAdjacent(int row1, int col1, int row2, int col2)
+    {
+        return (Math.Abs(row1 - row2) <= 1 && Math.Abs(col1 - col2) <= 1 && (Math.Abs(row1 - row2) + Math.Abs(col1-col2) <=1)) && !(row1 == row2 && col1 == col2);
+    }
+
+    public void PrintSeatingPlan()
+    {
+        for (int row = 0; row < rows; row++)
+        {
+            for (int col = 0; col < cols; col++)
+            {
+                Console.Write(seats[row, col] == null ? "[Empty] " : $"[{seats[row, col]}] ");
+            }
+            Console.WriteLine();
+        }
+    }
+
+    public static void Main(string[] args)
+    {
+        List<string> names = new List<string> { "Alice", "Bob", "Charlie", "David", "Eve", "Frank" };
+        List<(string, string)> mustSitTogether = new List<(string, string)> { ("Alice", "Bob"), ("Charlie", "David") };
+        List<(string, string)> mustSeparate = new List<(string, string)> { ("Alice", "Charlie"), ("Eve", "Frank") };
+
+        SeatingPlan plan = new SeatingPlan(3, 2, names, mustSitTogether, mustSeparate);
+
+        if (plan.Solve())
+        {
+            Console.WriteLine("Seating plan found:");
+            plan.PrintSeatingPlan();
+        }
+        else
+        {
+            Console.WriteLine("No valid seating plan exists.");
+        }
+    }
+}

@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+
+public class TextCleaner
+{
+    private string text;
+    private static readonly HashSet<string> Stopwords = new HashSet<string>
+    {
+        "the", "a", "an", "and", "or", "but", "is", "are", "was", "were", "of", "in", "on", "at", "to", "from", "by", "for"
+    };
+
+    public TextCleaner(string text)
+    {
+        this.text = text;
+    }
+
+    public string Trim()
+    {
+        return text.Trim();
+    }
+
+    public string CondenseSpaces()
+    {
+        return Regex.Replace(text, @"\s+", " ");
+    }
+
+    public string RemoveNonPrintable()
+    {
+        StringBuilder sb = new StringBuilder();
+        foreach (char c in text)
+        {
+            if (!char.IsControl(c))
+            {
+                sb.Append(c);
+            }
+        }
+        return sb.ToString();
+    }
+
+    public string TitleCase()
+    {
+        TextInfo ti = CultureInfo.CurrentCulture.TextInfo;
+        string[] words = text.Split(' ');
+        StringBuilder sb = new StringBuilder();
+
+        foreach (string word in words)
+        {
+            if (Stopwords.Contains(word.ToLower()))
+            {
+                sb.Append(word.ToLower()).Append(" ");
+            }
+            else
+            {
+                sb.Append(ti.ToTitleCase(word.ToLower())).Append(" ");
+            }
+        }
+
+        return sb.ToString().Trim();
+    }
+
+    public (int WordCount, int SentenceCount) CountWordsAndSentences()
+    {
+        string[] words = Regex.Split(text, @"\s+");
+        int wordCount = words.Length;
+
+        string[] sentences = Regex.Split(text, @"[.?!]+");
+        int sentenceCount = sentences.Length - (string.IsNullOrEmpty(sentences.Last()) ? 1 : 0);
+
+        return (wordCount, sentenceCount);
+    }
+
+    public List<(string Word, int Count)> GetTopWords(int topN = 5)
+    {
+        string[] words = Regex.Split(text.ToLower(), @"\s+");
+        Dictionary<string, int> wordCounts = new Dictionary<string, int>();
+
+        foreach (string word in words)
+        {
+            if (string.IsNullOrWhiteSpace(word) || Stopwords.Contains(word)) continue;
+            if (wordCounts.ContainsKey(word))
+            {
+                wordCounts[word]++;
+            }
+            else
+            {
+                wordCounts[word] = 1;
+            }
+        }
+
+        return wordCounts.OrderByDescending(pair => pair.Value)
+                         .Take(topN)
+                         .Select(pair => (pair.Key, pair.Value))
+                         .ToList();
+    }
+
+    public string CleanAndNormalize()
+    {
+        string cleanedText = this.Trim();
+        cleanedText = this.CondenseSpaces();
+        cleanedText = this.RemoveNonPrintable();
+        this.text = cleanedText; 
+        return cleanedText;
+    }
+
+    public static void Main(string[] args)
+    {
+        string messyText = "  This is a messy text. WITH extra   spaces and Some Non-printable chars\u0007. This is the end!   ";
+
+        TextCleaner cleaner = new TextCleaner(messyText);
+
+        string cleanedText = cleaner.CleanAndNormalize();
+        Console.WriteLine("Cleaned Text:\n" + cleanedText);
+
+        Console.WriteLine("\nTitle Case:\n" + cleaner.TitleCase());  
+        (int wordCount, int sentenceCount) = cleaner.CountWordsAndSentences();
+        Console.WriteLine($"\nWord Count: {wordCount}, Sentence Count: {sentenceCount}");
+
+        List<(string Word, int Count)> topWords = cleaner.GetTopWords();
+        Console.WriteLine("\nTop Words:");
+        foreach (var (word, count) in topWords)
+        {
+            Console.WriteLine($"- {word}: {count}");
+        }
+    }
+}

@@ -1,0 +1,117 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Course
+{
+    public string Code { get; set; }
+    public string Name { get; set; }
+    public List<string> Prerequisites { get; set; }
+    public string TimeSlot { get; set; } 
+
+    public Course(string code, string name, List<string> prerequisites, string timeSlot)
+    {
+        Code = code.ToUpper();
+        Name = name;
+        Prerequisites = prerequisites.Select(p => p.ToUpper()).ToList();
+        TimeSlot = timeSlot;
+    }
+
+    public bool CanEnroll(List<string> completedCourses)
+    {
+        return Prerequisites.All(p => completedCourses.Contains(p.ToUpper()));
+    }
+
+    public bool ConflictsWith(Course other)
+    {
+        return TimeSlot == other.TimeSlot;
+    }
+}
+
+public class CoursePlanner
+{
+    public static void Main(string[] args)
+    {
+        List<Course> catalog = GetCatalog();
+        List<string> requestedCourses = GetRequestedCourses();
+        List<string> completedCourses = GetCompletedCourses();
+
+        List<string> approvedCourses = new List<string>();
+        List<string> rejectionReasons = new List<string>();
+
+        foreach (string courseCode in requestedCourses)
+        {
+            Course course = catalog.FirstOrDefault(c => c.Code == courseCode.ToUpper());
+            if (course == null)
+            {
+                rejectionReasons.Add($"Course {courseCode} not found in catalog.");
+                continue;
+            }
+
+            if (!course.CanEnroll(completedCourses))
+            {
+                rejectionReasons.Add($"Course {courseCode} prerequisites not met.");
+                continue;
+            }
+
+            if (approvedCourses.Any(c => catalog.First(x => x.Code == c).ConflictsWith(course)))
+            {
+                rejectionReasons.Add($"Course {courseCode} conflicts with already approved courses.");
+                continue;
+            }
+
+            approvedCourses.Add(course.Code);
+        }
+
+        Console.WriteLine("\nApproved Courses:");
+        foreach (string courseCode in approvedCourses)
+        {
+            Console.WriteLine(courseCode);
+        }
+
+        Console.WriteLine("\nRejection Reasons:");
+        foreach (string reason in rejectionReasons)
+        {
+            Console.WriteLine(reason);
+        }
+    }
+
+    static List<Course> GetCatalog()
+    {
+        Console.Write("Enter the number of courses in the catalog: ");
+        int numberOfCourses = int.Parse(Console.ReadLine());
+
+        List<Course> catalog = new List<Course>();
+        for (int i = 0; i < numberOfCourses; i++)
+        {
+            Console.WriteLine($"\nEnter data for course {i + 1}:");
+            Console.Write("Course Code: ");
+            string code = Console.ReadLine();
+            Console.Write("Course Name: ");
+            string name = Console.ReadLine();
+            Console.Write("Prerequisites (comma-separated, or leave blank): ");
+            string prerequisitesInput = Console.ReadLine();
+            List<string> prerequisites = string.IsNullOrEmpty(prerequisitesInput) ? new List<string>() : prerequisitesInput.Split(',').Select(p => p.Trim()).ToList();
+            Console.Write("Time Slot: ");
+            string timeSlot = Console.ReadLine();
+
+            Course course = new Course(code, name, prerequisites, timeSlot);
+            catalog.Add(course);
+        }
+        return catalog;
+    }
+
+    static List<string> GetRequestedCourses()
+    {
+        Console.Write("Enter requested courses (comma-separated): ");
+        string requestedCoursesInput = Console.ReadLine();
+        return requestedCoursesInput.Split(',').Select(c => c.Trim()).ToList();
+    }
+
+    static List<string> GetCompletedCourses()
+    {
+        Console.Write("Enter completed courses (comma-separated, or leave blank): ");
+        string completedCoursesInput = Console.ReadLine();
+        return string.IsNullOrEmpty(completedCoursesInput) ? new List<string>() : completedCoursesInput.Split(',').Select(c => c.Trim()).ToList();
+    }
+}

@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+public class Coupon
+{
+    public string Code { get; set; }
+    public string Type { get; set; }
+    public decimal Amount { get; set; }
+
+    public Coupon(string code)
+    {
+        Code = code;
+        ParseCoupon(code);
+    }
+
+    private void ParseCoupon(string code)
+    {
+        if (code.ToUpper() == "FREESHIP")
+        {
+            Type = "FREESHIP";
+            Amount = 0; 
+            return;
+        }
+
+        Match match = Regex.Match(code, @"(\d+(?:\.\d+)?)(\%|OFF)", RegexOptions.IgnoreCase);
+        if (match.Success)
+        {
+            Amount = decimal.Parse(match.Groups[1].Value);
+            Type = match.Groups[2].Value == "%" ? "PERCENT" : "FIXED";
+            return;
+        }
+
+        throw new ArgumentException($"Invalid coupon code: {code}");
+    }
+}
+
+public class CouponStackTester
+{
+    public static (decimal Discount, List<Coupon> Coupons) FindBestCouponStack(decimal cartTotal, List<Coupon> coupons)
+    {
+        decimal bestDiscount = 0;
+        List<Coupon> bestCoupons = new List<Coupon>();
+
+        
+        for (int i = 0; i < (1 << coupons.Count); i++)
+        {
+            List<Coupon> currentCoupons = new List<Coupon>();
+            decimal currentDiscount = 0;
+
+            for (int j = 0; j < coupons.Count; j++)
+            {
+                if ((i & (1 << j)) != 0)
+                {
+                    currentCoupons.Add(coupons[j]);
+                }
+            }
+
+            
+            if (currentCoupons.Count(c => c.Type == "FREESHIP") > 1)
+            {
+                continue; 
+            }
+
+           
+            decimal fixedDiscount = currentCoupons.Where(c => c.Type == "FIXED").Sum(c => c.Amount);
+            decimal percentDiscount = currentCoupons.Where(c => c.Type == "PERCENT").Sum(c => c.Amount);
+            bool hasFreeShip = currentCoupons.Any(c => c.Type == "FREESHIP");
+
+            currentDiscount = fixedDiscount + (cartTotal * (percentDiscount / 100));
+
+            if (currentDiscount > cartTotal)
+            {
+                currentDiscount = cartTotal; 
+            }
+
+            if (hasFreeShip)
+            {
+                
+                currentDiscount += 10; 
+            }
+
+            if (currentDiscount > bestDiscount)
+            {
+                bestDiscount = currentDiscount;
+                bestCoupons = currentCoupons;
+            }
+        }
+
+        return (bestDiscount, bestCoupons);
+    }
+
+    public static void Main(string[] args)
+    {
+        Console.Write("Enter cart total: ");
+        decimal cartTotal = decimal.Parse(Console.ReadLine());
+
+        Console.Write("Enter coupon codes (comma-separated): ");
+        List<string> couponCodes = Console.ReadLine().Split(',').Select(s => s.Trim()).ToList();
+
+        List<Coupon> coupons = new List<Coupon>();
+        foreach (string code in couponCodes)
+        {
+            try
+            {
+                coupons.Add(new Coupon(code));
+            }
+            catch (ArgumentException e)
+            {
+                Console.WriteLine($"Error: {e.Message}");
+                return;
+            }
+        }
+
+        (decimal bestDiscount, List<Coupon> bestCoupons) = FindBestCouponStack(cartTotal, coupons);
+
+        decimal finalPayable = cartTotal - bestDiscount;
+        if (finalPayable < 0) finalPayable = 0;
+
+        Console.WriteLine($"\nBest Discount: {bestDiscount:F2}");
+        Console.WriteLine("Best Coupons:");
+        foreach (Coupon coupon in bestCoupons)
+        {
+            Console.WriteLine($"- {coupon.Code}");
+        }
+        Console.WriteLine($"Final Payable: {finalPayable:F2}");
+    }
+}

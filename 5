@@ -1,0 +1,143 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Employee
+{
+    public string Name { get; set; }
+    public decimal HourlyRate { get; set; }
+    public decimal[] DailyHours { get; set; }
+
+    public Employee(string name, decimal hourlyRate, decimal[] dailyHours)
+    {
+        Name = name;
+        HourlyRate = hourlyRate;
+        DailyHours = dailyHours;
+    }
+
+    public decimal GrossPay()
+    {
+        decimal totalHours = DailyHours.Sum();
+        decimal regularPay = 0;
+        decimal overtimePay = 0;
+
+        if (totalHours <= 40)
+        {
+            regularPay = totalHours * HourlyRate;
+        }
+        else
+        {
+            regularPay = 40 * HourlyRate;
+            overtimePay = (totalHours - 40) * HourlyRate * 1.5m;
+        }
+
+        decimal dailyOvertimePremium = 0;
+        foreach (decimal hours in DailyHours)
+        {
+            if (hours > 8)
+            {
+                dailyOvertimePremium += (hours - 8) * HourlyRate * 0.25m;
+            }
+        }
+
+        return regularPay + overtimePay + dailyOvertimePremium;
+    }
+
+    public decimal NetPay()
+    {
+        decimal grossPay = GrossPay();
+        decimal tax = CalculateTax(grossPay);
+        return grossPay - tax;
+    }
+
+    private decimal CalculateTax(decimal grossPay)
+    {
+        decimal tax = 0;
+
+        if (grossPay <= 500)
+        {
+            tax = grossPay * 0.10m;
+        }
+        else if (grossPay <= 1000)
+        {
+            tax = 500 * 0.10m;
+            tax += (grossPay - 500) * 0.20m;
+        }
+        else
+        {
+            tax = 500 * 0.10m;
+            tax += 500 * 0.20m;
+            tax += (grossPay - 1000) * 0.30m;
+        }
+
+        return tax;
+    }
+}
+
+public class Payroll
+{
+    public static void Main(string[] args)
+    {
+        Console.Write("Enter the number of employees: ");
+        int numberOfEmployees = int.Parse(Console.ReadLine());
+
+        List<Employee> employees = new List<Employee>();
+
+        for (int i = 0; i < numberOfEmployees; i++)
+        {
+            Console.WriteLine($"\nEnter data for employee {i + 1}:");
+            Console.Write("Name: ");
+            string name = Console.ReadLine();
+
+            decimal hourlyRate = GetValidHourlyRate();
+            decimal[] dailyHours = GetValidDailyHours();
+
+            Employee employee = new Employee(name, hourlyRate, dailyHours);
+            employees.Add(employee);
+        }
+
+        List<Employee> sortedEmployees = employees.OrderByDescending(e => e.NetPay()).ToList();
+
+        Console.WriteLine("\nPay Slips:");
+        foreach (Employee employee in sortedEmployees)
+        {
+            Console.WriteLine($"Name: {employee.Name}");
+            Console.WriteLine($"Gross Pay: {employee.GrossPay():F2}");
+            Console.WriteLine($"Net Pay: {employee.NetPay():F2}");
+            Console.WriteLine("----------------------");
+        }
+    }
+
+    static decimal GetValidHourlyRate()
+    {
+        decimal hourlyRate;
+        while (true)
+        {
+            Console.Write("Enter hourly rate: ");
+            if (decimal.TryParse(Console.ReadLine(), out hourlyRate) && hourlyRate > 0)
+            {
+                return hourlyRate;
+            }
+            Console.WriteLine("Invalid hourly rate. Please enter a positive number.");
+        }
+    }
+
+    static decimal[] GetValidDailyHours()
+    {
+        decimal[] dailyHours = new decimal[7];
+        for (int i = 0; i < 7; i++)
+        {
+            while (true)
+            {
+                Console.Write($"Enter hours for day {i + 1}: ");
+                if (decimal.TryParse(Console.ReadLine(), out decimal hours) && hours >= 0)
+                {
+                    dailyHours[i] = hours;
+                    break;
+                }
+                Console.WriteLine("Invalid hours. Please enter a non-negative number.");
+            }
+        }
+        return dailyHours;
+    }
+}

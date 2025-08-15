@@ -1,0 +1,170 @@
+using System;
+
+public class Account
+{
+    private string pin;
+    private decimal balance;
+    private int failedAttempts;
+    private bool isLocked;
+
+    public Account(string pin, decimal initialBalance)
+    {
+        if (string.IsNullOrEmpty(pin) || pin.Length < 4)
+        {
+            throw new ArgumentException("PIN must be at least 4 characters long.");
+        }
+
+        this.pin = pin;
+        this.balance = initialBalance;
+        this.failedAttempts = 0;
+        this.isLocked = false;
+    }
+
+    public bool VerifyPin(string enteredPin)
+    {
+        if (isLocked)
+        {
+            Console.WriteLine("Account is locked. Please contact customer support.");
+            return false;
+        }
+
+        if (enteredPin == pin)
+        {
+            failedAttempts = 0;
+            return true;
+        }
+        else
+        {
+            failedAttempts++;
+            Console.WriteLine($"Incorrect PIN. Attempts remaining: {3 - failedAttempts}");
+
+            if (failedAttempts >= 3)
+            {
+                isLocked = true;
+                Console.WriteLine("Account locked due to too many incorrect PIN attempts.");
+            }
+
+            return false;
+        }
+    }
+
+    public decimal GetBalance()
+    {
+        return balance;
+    }
+
+    public void Deposit(decimal amount)
+    {
+        if (amount <= 0)
+        {
+            Console.WriteLine("Deposit amount must be positive.");
+            return;
+        }
+
+        balance += amount;
+        Console.WriteLine($"Deposited ${amount}. New balance: ${balance}");
+    }
+
+    public void Withdraw(decimal amount)
+    {
+        if (isLocked)
+        {
+            Console.WriteLine("Account is locked. Please contact customer support.");
+            return;
+        }
+
+        if (amount <= 0)
+        {
+            Console.WriteLine("Withdrawal amount must be positive.");
+            return;
+        }
+
+        if (amount > balance)
+        {
+            Console.WriteLine("Insufficient funds.");
+            return;
+        }
+
+        balance -= amount;
+        Console.WriteLine($"Withdrew ${amount}. New balance: ${balance}");
+    }
+
+    public bool IsLocked()
+    {
+        return isLocked;
+    }
+}
+
+public class MiniATM
+{
+    public static void Main(string[] args)
+    {
+        Account account = new Account("1234", 1000);
+
+        while (true)
+        {
+            Console.Write("Enter PIN: ");
+            string enteredPin = Console.ReadLine();
+
+            if (account.VerifyPin(enteredPin))
+            {
+                ShowMenu(account);
+                break;
+            }
+            else if (account.IsLocked())
+            {
+                break; 
+            }
+        }
+    }
+
+    static void ShowMenu(Account account)
+    {
+        while (true)
+        {
+            Console.WriteLine("\nChoose an action:");
+            Console.WriteLine("1. View Balance");
+            Console.WriteLine("2. Deposit");
+            Console.WriteLine("3. Withdraw");
+            Console.WriteLine("4. Exit");
+
+            Console.Write("Enter your choice: ");
+            string choice = Console.ReadLine();
+
+            switch (choice)
+            {
+                case "1":
+                    Console.WriteLine($"Balance: ${account.GetBalance()}");
+                    break;
+                case "2":
+                    Console.Write("Enter deposit amount: ");
+                    if (decimal.TryParse(Console.ReadLine(), out decimal depositAmount))
+                    {
+                        account.Deposit(depositAmount);
+                    }
+                    else
+                    {
+                        Console.WriteLine("Invalid amount.");
+                    }
+                    break;
+                case "3":
+                    Console.Write("Enter withdrawal amount: ");
+                    if (decimal.TryParse(Console.ReadLine(), out decimal withdrawAmount))
+                    {
+                        account.Withdraw(withdrawAmount);
+                    }
+                    else
+                    {
+                        Console.WriteLine("Invalid amount.");
+                    }
+                    break;
+                case "4":
+                    Console.WriteLine("Exiting...");
+                    return;
+                default:
+                    Console.WriteLine("Invalid choice.");
+                    break;
+            }
+        }
+    }
+}

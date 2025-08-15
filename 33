@@ -1,0 +1,106 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Seller : IComparable<Seller>
+{
+    public string Name { get; set; }
+    public List<int> Ratings { get; set; }
+    public int Sales { get; set; }
+    public int Cancellations { get; set; }
+    public string Badge { get; set; }
+
+    public Seller(string name, List<int> ratings, int sales, int cancellations)
+    {
+        Name = name;
+        Ratings = ratings;
+        Sales = sales;
+        Cancellations = cancellations;
+        Badge = AssignBadge();
+    }
+
+    public double AverageRating()
+    {
+        if (Ratings == null || Ratings.Count == 0) return 0;
+        return Ratings.Average();
+    }
+
+    public double CancellationRate()
+    {
+        if (Sales == 0) return 0; 
+        return (double)Cancellations / Sales;
+    }
+
+    public string SalesTier()
+    {
+        if (Sales >= 1000) return "Platinum";
+        if (Sales >= 500) return "Gold";
+        if (Sales >= 100) return "Silver";
+        return "Bronze";
+    }
+
+    private string AssignBadge()
+    {
+        double avgRating = AverageRating();
+        double cancelRate = CancellationRate();
+        string salesTier = SalesTier();
+
+        
+        if (avgRating >= 4.5 && cancelRate <= 0.02 && salesTier == "Platinum") return "Elite Seller";
+        if (avgRating >= 4.0 && cancelRate <= 0.05 && (salesTier == "Gold" || salesTier == "Platinum")) return "Top Seller";
+        if (avgRating >= 3.5 && cancelRate <= 0.1) return "Reliable Seller";
+
+        return "New Seller";
+    }
+
+    public int CompareTo(Seller other)
+    {
+        if (other == null) return 1;
+
+        
+        int ratingComparison = other.AverageRating().CompareTo(AverageRating());
+        if (ratingComparison != 0) return ratingComparison;
+
+        
+        int salesComparison = other.Sales.CompareTo(Sales);
+        if (salesComparison != 0) return salesComparison;
+
+        
+        int cancellationComparison = CancellationRate().CompareTo(other.CancellationRate());
+        if (cancellationComparison != 0) return cancellationComparison;
+
+       
+        return Name.CompareTo(other.Name);
+    }
+}
+
+public class MarketplaceRatingBadgeSystem
+{
+    public static void Main(string[] args)
+    {
+        
+        List<Seller> sellers = new List<Seller>
+        {
+            new Seller("Alice", new List<int> { 5, 5, 4, 5 }, 1200, 10),
+            new Seller("Bob", new List<int> { 4, 4, 4, 4 }, 600, 20),
+            new Seller("Charlie", new List<int> { 3, 4, 3, 3 }, 200, 15),
+            new Seller("David", new List<int> { 5, 5, 5, 5 }, 1500, 0),
+            new Seller("Eve", new List<int> { 4, 3, 4, 5 }, 800, 45),
+            new Seller("Frank", new List<int> { 5, 5, 5, 5 }, 70, 2)
+        };
+
+        sellers.Sort();
+
+        Console.WriteLine("Marketplace Seller Leaderboard:");
+        Console.WriteLine("----------------------------------------------------------------------------------");
+        Console.WriteLine(String.Format("{0,-10} {1,8} {2,12} {3,8} {4,15}", "Name", "Rating", "Cancel Rate", "Sales", "Badge"));
+        Console.WriteLine("----------------------------------------------------------------------------------");
+
+        foreach (Seller seller in sellers)
+        {
+            Console.WriteLine(String.Format("{0,-10} {1,8:F2} {2,12:P2} {3,8} {4,15}", seller.Name, seller.AverageRating(), seller.CancellationRate(), seller.Sales, seller.Badge));
+        }
+
+        Console.WriteLine("----------------------------------------------------------------------------------");
+    }
+}

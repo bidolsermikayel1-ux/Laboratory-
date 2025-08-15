@@ -1,0 +1,79 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Transaction
+{
+    public DateTime Date { get; set; }
+    public string Type { get; set; }
+    public decimal Amount { get; set; }
+    public string Memo { get; set; }
+
+    public Transaction(DateTime date, string type, decimal amount, string memo)
+    {
+        Date = date;
+        Type = type;
+        Amount = amount;
+        Memo = memo;
+    }
+}
+
+public class BankLedger
+{
+    public static void Main(string[] args)
+    {
+        Console.Write("Enter opening balance: ");
+        decimal openingBalance = decimal.Parse(Console.ReadLine());
+
+        Console.Write("Enter the number of transactions: ");
+        int numberOfTransactions = int.Parse(Console.ReadLine());
+
+        List<Transaction> transactions = new List<Transaction>();
+
+        for (int i = 0; i < numberOfTransactions; i++)
+        {
+            Console.WriteLine($"\nEnter data for transaction {i + 1}:");
+            Console.Write("Date (yyyy-MM-dd): ");
+            DateTime date = DateTime.Parse(Console.ReadLine());
+            Console.Write("Type (deposit/withdrawal): ");
+            string type = Console.ReadLine().ToLower();
+            Console.Write("Amount: ");
+            decimal amount = decimal.Parse(Console.ReadLine());
+            Console.Write("Memo: ");
+            string memo = Console.ReadLine();
+
+            transactions.Add(new Transaction(date, type, amount, memo));
+        }
+
+        Console.Write("Enter bank statement ending balance: ");
+        decimal statementEndingBalance = decimal.Parse(Console.ReadLine());
+
+        decimal runningBalance = openingBalance;
+        Console.WriteLine("\nTransaction History:");
+        foreach (Transaction transaction in transactions)
+        {
+            decimal transactionAmount = transaction.Amount;
+            if (transaction.Type == "withdrawal")
+            {
+                transactionAmount = -transactionAmount;
+            }
+
+            if (runningBalance + transactionAmount < 0 && transaction.Type == "withdrawal")
+            {
+                Console.WriteLine($"Date: {transaction.Date.ToShortDateString()}, Type: {transaction.Type}, Amount: {transaction.Amount}, Memo: {transaction.Memo} - Overdraft prevented!");
+                continue; 
+            }
+
+            runningBalance += transactionAmount;
+            Console.WriteLine($"Date: {transaction.Date.ToShortDateString()}, Type: {transaction.Type}, Amount: {transaction.Amount}, Memo: {transaction.Memo}, Running Balance: {runningBalance:F2}");
+
+            if (Math.Abs(transaction.Amount) > 1000)
+            {
+                Console.WriteLine($"  Suspicious transaction: Amount exceeds threshold. Please review.");
+            }
+        }
+
+        decimal reconciliationVariance = runningBalance - statementEndingBalance;
+        Console.WriteLine($"\nReconciliation Variance: {reconciliationVariance:F2}");
+    }
+}

@@ -1,0 +1,77 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Movie
+{
+    public string Title { get; set; }
+    public string Rating { get; set; }
+    public int Duration { get; set; }
+    public List<string> Tags { get; set; }
+    public double RatingScore { get; set; } 
+
+    private static readonly string[] AllowedRatings = { "G", "PG", "PG-13", "R" };
+
+    public Movie(string title, string rating, int duration, List<string> tags, double ratingScore)
+    {
+        Title = title;
+        if (!AllowedRatings.Contains(rating.ToUpper()))
+        {
+            throw new ArgumentException($"Invalid rating: {rating}. Allowed ratings are: {string.Join(", ", AllowedRatings)}");
+        }
+        Rating = rating;
+        Duration = duration;
+        Tags = tags;
+        RatingScore = ratingScore;
+    }
+}
+
+public class MovieRecommender
+{
+    public static List<Movie> RecommendMovies(List<Movie> catalog, int maxDuration, List<string> allowedRatings, string mood)
+    {
+        List<Movie> filteredMovies = catalog.Where(m => m.Duration <= maxDuration &&
+                                                         allowedRatings.Contains(m.Rating.ToUpper()) &&
+                                                         m.Tags.Contains(mood.ToLower()))
+                                            .OrderByDescending(m => m.RatingScore)
+                                            .ToList();
+
+        return filteredMovies;
+    }
+
+    public static void Main(string[] args)
+    {
+        List<Movie> catalog = new List<Movie>
+        {
+            new Movie("The Lion King", "G", 88, new List<string> { "animation", "family", "adventure" }, 8.5),
+            new Movie("Toy Story", "G", 81, new List<string> { "animation", "family", "comedy" }, 8.3),
+            new Movie("Inception", "PG-13", 148, new List<string> { "action", "sci-fi", "thriller" }, 8.8),
+            new Movie("The Dark Knight", "PG-13", 152, new List<string> { "action", "crime", "drama" }, 9.0),
+            new Movie("Pulp Fiction", "R", 154, new List<string> { "crime", "drama" }, 8.9)
+        };
+
+        Console.Write("Enter maximum duration: ");
+        int maxDuration = int.Parse(Console.ReadLine());
+
+        Console.Write("Enter allowed ratings (comma-separated): ");
+        List<string> allowedRatings = Console.ReadLine().ToUpper().Split(',').Select(s => s.Trim()).ToList();
+
+        Console.Write("Enter mood: ");
+        string mood = Console.ReadLine().ToLower();
+
+        try
+        {
+            List<Movie> recommendations = RecommendMovies(catalog, maxDuration, allowedRatings, mood);
+
+            Console.WriteLine("\nRecommended Movies:");
+            foreach (Movie movie in recommendations)
+            {
+                Console.WriteLine($"Title: {movie.Title}, Rating: {movie.Rating}, Duration: {movie.Duration}, Rating Score: {movie.RatingScore}");
+            }
+        }
+        catch (ArgumentException e)
+        {
+            Console.WriteLine($"Error: {e.Message}");
+        }
+    }
+}

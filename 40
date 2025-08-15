@@ -1,0 +1,268 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+
+public class Vault
+{
+    private string vaultFile;
+    private string masterPasswordHash;
+    private Dictionary<string, (string Username, string Password)> credentials; 
+
+    public Vault(string vaultFile, string masterPassword)
+    {
+        this.vaultFile = vaultFile;
+
+        
+        using (SHA256 sha256 = SHA256.Create())
+        {
+            byte[] hashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(masterPassword));
+            masterPasswordHash = Convert.ToBase64String(hashBytes);
+        }
+
+        if (File.Exists(vaultFile))
+        {
+            
+            try
+            {
+                LoadVault(masterPassword);
+            }
+            catch (Exception e)
+            {
+                throw new Exception("Invalid master password or corrupted vault file.", e);
+            }
+        }
+        else
+        {
+            
+            credentials = new Dictionary<string, (string, string)>();
+            SaveVault(masterPassword);
+        }
+    }
+
+    private void LoadVault(string masterPassword)
+    {
+        string encryptedData = File.ReadAllText(vaultFile);
+        string decryptedData = Decrypt(encryptedData, masterPassword);
+
+        
+        string[] lines = decryptedData.Split(new[] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries);
+        if (lines.Length == 0 || lines[0] != masterPasswordHash)
+        {
+            throw new Exception("Invalid master password.");
+        }
+
+        credentials = new Dictionary<string, (string, string)>();
+        for (int i = 1; i < lines.Length; i += 3)
+        {
+            string service = lines[i];
+            string username = lines[i + 1];
+            string password = lines[i + 2];
+            credentials[service] = (username, password);
+        }
+    }
+
+    private void SaveVault(string masterPassword)
+    {
+        StringBuilder data = new StringBuilder();
+        data.AppendLine(masterPasswordHash); 
+
+        foreach (var credential in credentials)
+        {
+            data.AppendLine(credential.Key);
+            data.AppendLine(credential.Value.Username);
+            data.AppendLine(credential.Value.Password);
+        }
+
+        string decryptedData = data.ToString();
+        string encryptedData = Encrypt(decryptedData, masterPassword);
+        File.WriteAllText(vaultFile, encryptedData);
+    }
+
+    public void AddCredential(string service, string username, string password, string masterPassword)
+    {
+        if (credentials.ContainsKey(service))
+        {
+            Console.WriteLine($"Warning: Credential for '{service}' already exists. Overwriting.");
+        }
+        credentials[service] = (username, password);
+        SaveVault(masterPassword);
+    }
+
+    public List<string> ListUsernames()
+    {
+        return credentials.Select(c => $"{c.Key}: {MaskUsername(c.Value.Username)}").ToList();
+    }
+
+    private string MaskUsername(string username)
+    {
+        if (string.IsNullOrEmpty(username)) return "";
+        if (username.Length <= 3) return new string('*', username.Length);
+        return username.Substring(0, 2) + new string('*', username.Length - 3) + username.Substring(username.Length - 1);
+    }
+
+    public (string Username, string Password)? FindCredential(string serviceSubstring)
+    {
+        var match = credentials.FirstOrDefault(c => c.Key.ToLower().Contains(serviceSubstring.ToLower()));
+        if (match.Key != null)
+        {
+            return match.Value;
+        }
+        return null;
+    }
+
+    public void RemoveCredential(string service, string masterPassword)
+    {
+        if (credentials.Remove(service))
+        {
+            SaveVault(masterPassword);
+            Console.WriteLine($"Credential for '{service}' removed.");
+        }
+        else
+        {
+            Console.WriteLine($"Credential for '{service}' not found.");
+        }
+    }
+
+    
+    private string Encrypt(string data, string key)
+    {
+        byte[] dataBytes = Encoding.UTF8.GetBytes(data);
+        byte[] keyBytes = Encoding.UTF8.GetBytes(key);
+        byte[] encryptedBytes = new byte[dataBytes.Length];
+
+        for (int i = 0; i < dataBytes.Length; i++)
+        {
+            encryptedBytes[i] = (byte)(dataBytes[i] ^ keyBytes[i % keyBytes.Length]);
+        }
+
+        return Convert.ToBase64String(encryptedBytes);
+    }
+
+    private string Decrypt(string data, string key)
+    {
+        byte[] encryptedBytes = Convert.FromBase64String(data);
+        byte[] keyBytes = Encoding.UTF8.GetBytes(key);
+        byte[] decryptedBytes = new byte[encryptedBytes.Length];
+
+        for (int i = 0; i < encryptedBytes.Length; i++)
+        {
+            decryptedBytes[i] = (byte)(encryptedBytes[i] ^ keyBytes[i % keyBytes.Length]);
+        }
+
+        return Encoding.UTF8.GetString(decryptedBytes);
+    }
+}
+
+public class CLIPasswordManager
+{
+    public static void Main(string[] args)
+    {
+        Console.WriteLine("CLI Password Manager");
+
+        Console.Write("Enter master password: ");
+        string masterPassword = Console.ReadLine();
+
+        Vault vault = null;
+        try
+        {
+            vault = new Vault("vault.dat", masterPassword);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"Error: {e.Message}");
+            return;
+        }
+
+        while (true)
+        {
+            Console.WriteLine("\nChoose an action:");
+            Console.WriteLine("1. Add credential");
+            Console.WriteLine("2. List usernames");
+            Console.WriteLine("3. Find credential");
+            Console.WriteLine("4. Remove credential");
+            Console.WriteLine("5. Exit");
+
+            Console.Write("Enter your choice: ");
+            string choice = Console.ReadLine();
+
+            switch (choice)
+            {
+                case "1":
+                    AddCredential(vault, masterPassword);
+                    break;
+                case "2":
+                    ListUsernames(vault);
+                    break;
+                case "3":
+                    FindCredential(vault);
+                    break;
+                case "4":
+                    RemoveCredential(vault, masterPassword);
+                    break;
+                case "5":
+                    Console.WriteLine("Exiting...");
+                    return;
+                default:
+                    Console.WriteLine("Invalid choice.");
+                    break;
+            }
+        }
+    }
+
+    static void AddCredential(Vault vault, string masterPassword)
+    {
+        Console.Write("Enter service name: ");
+        string service = Console.ReadLine();
+        Console.Write("Enter username: ");
+        string username = Console.ReadLine();
+        Console.Write("Enter password: ");
+        string password = Console.ReadLine();
+
+        vault.AddCredential(service, username, password, masterPassword);
+        Console.WriteLine("Credential added.");
+    }
+
+    static void ListUsernames(Vault vault)
+    {
+        List<string> usernames = vault.ListUsernames();
+        if (usernames.Count > 0)
+        {
+            foreach (string username in usernames)
+            {
+                Console.WriteLine(username);
+            }
+        }
+        else
+        {
+            Console.WriteLine("No credentials stored.");
+        }
+    }
+
+    static void FindCredential(Vault vault)
+    {
+        Console.Write("Enter service substring to search: ");
+        string serviceSubstring = Console.ReadLine();
+
+        (string Username, string Password)? credential = vault.FindCredential(serviceSubstring);
+        if (credential != null)
+        {
+            Console.WriteLine($"Username: {credential.Value.Username}");
+            Console.WriteLine($"Password: {credential.Value.Password}");
+        }
+        else
+        {
+            Console.WriteLine("Credential not found.");
+        }
+    }
+
+    static void RemoveCredential(Vault vault, string masterPassword)
+    {
+        Console.Write("Enter service name to remove: ");
+        string service = Console.ReadLine();
+
+        vault.RemoveCredential(service, masterPassword);
+    }
+}

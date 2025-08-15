@@ -1,0 +1,184 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class BudgetPlan
+{
+    private double totalBudget;
+    private Dictionary<string, double> categoryWeights; 
+    private Dictionary<string, double> categoryMinima;  
+
+    public BudgetPlan(double totalBudget, Dictionary<string, double> categoryWeights, Dictionary<string, double> categoryMinima)
+    {
+        if (totalBudget <= 0)
+        {
+            throw new ArgumentException("Total budget must be positive.");
+        }
+
+        this.totalBudget = totalBudget;
+        this.categoryWeights = categoryWeights;
+        this.categoryMinima = categoryMinima;
+
+        double weightSum = categoryWeights.Values.Sum();
+        if (Math.Abs(weightSum - 1.0) > 0.0001) 
+        {
+            throw new ArgumentException("Category weights must sum to 1.0.");
+        }
+    }
+
+    public Dictionary<string, double> AllocateBudget()
+    {
+        Dictionary<string, double> categoryBudgets = new Dictionary<string, double>();
+
+        
+        foreach (var categoryWeight in categoryWeights)
+        {
+            categoryBudgets[categoryWeight.Key] = totalBudget * categoryWeight.Value;
+        }
+
+        
+        EnforceMinima(categoryBudgets);
+
+        return categoryBudgets;
+    }
+
+    private void EnforceMinima(Dictionary<string, double> categoryBudgets)
+    {
+        double shortfall = 0;
+
+        
+        foreach (var categoryMinimum in categoryMinima)
+        {
+            string category = categoryMinimum.Key;
+            double minimumBudget = categoryMinimum.Value;
+
+            if (categoryBudgets.ContainsKey(category) && categoryBudgets[category] < minimumBudget)
+            {
+                shortfall += minimumBudget - categoryBudgets[category];
+            }
+            else if (!categoryBudgets.ContainsKey(category))
+            {
+                shortfall += minimumBudget;
+            }
+        }
+
+        
+        if (shortfall <= 0) return;
+
+        
+        Dictionary<string, double> reductionWeights = new Dictionary<string, double>();
+        double totalReductionWeight = 0;
+
+        foreach (var categoryWeight in categoryWeights)
+        {
+            string category = categoryWeight.Key;
+            if (!categoryMinima.ContainsKey(category) || !categoryBudgets.ContainsKey(category) || categoryBudgets[category] > categoryMinima[category])
+            {
+                reductionWeights[category] = categoryWeight.Value;
+                totalReductionWeight += categoryWeight.Value;
+            }
+        }
+
+        
+        if (totalReductionWeight == 0)
+        {
+            throw new Exception("Not enough budget to meet category minima.");
+        }
+
+        
+        foreach (var categoryWeight in reductionWeights)
+        {
+            string category = categoryWeight.Key;
+            double reductionAmount = shortfall * (categoryWeight.Value / totalReductionWeight);
+            if (categoryBudgets.ContainsKey(category))
+            {
+                categoryBudgets[category] -= reductionAmount;
+                if (categoryMinima.ContainsKey(category) && categoryBudgets[category] < categoryMinima[category])
+                {
+                    shortfall -= categoryBudgets[category] - categoryMinima[category];
+                    categoryBudgets[category] = categoryMinima[category];
+                }
+            }
+            else
+            {
+                categoryBudgets[category] = 0;
+            }
+        }
+
+        
+        if (shortfall > 0)
+        {
+            throw new Exception("Not enough budget to meet category minima.");
+        }
+
+        
+        foreach (var categoryMinimum in categoryMinima)
+        {
+            string category = categoryMinimum.Key;
+            double minimumBudget = categoryMinimum.Value;
+
+            if (categoryBudgets.ContainsKey(category) && categoryBudgets[category] < minimumBudget)
+            {
+                categoryBudgets[category] = minimumBudget;
+            }
+            else if (!categoryBudgets.ContainsKey(category))
+            {
+                categoryBudgets[category] = minimumBudget;
+            }
+        }
+    }
+
+    public Dictionary<string, double> GetPerDayBudget(int tripDays)
+    {
+        Dictionary<string, double> categoryBudgets = AllocateBudget();
+        Dictionary<string, double> perDayBudgets = new Dictionary<string, double>();
+
+        foreach (var categoryBudget in categoryBudgets)
+        {
+            perDayBudgets[categoryBudget.Key] = categoryBudget.Value / tripDays;
+        }
+
+        return perDayBudgets;
+    }
+
+    public static void Main(string[] args)
+    {
+        
+        double totalBudget = 1000;
+        Dictionary<string, double> categoryWeights = new Dictionary<string, double>
+        {
+            { "Stay", 0.4 },
+            { "Transport", 0.3 },
+            { "Food", 0.2 },
+            { "Misc", 0.1 }
+        };
+        Dictionary<string, double> categoryMinima = new Dictionary<string, double>
+        {
+            { "Stay", 300 },
+            { "Food", 150 }
+        };
+        int tripDays = 5;
+
+        try
+        {
+            BudgetPlan budgetPlan = new BudgetPlan(totalBudget, categoryWeights, categoryMinima);
+            Dictionary<string, double> perDayBudgets = budgetPlan.GetPerDayBudget(tripDays);
+
+            Console.WriteLine($"Total Budget: ${totalBudget}");
+            Console.WriteLine($"Trip Days: {tripDays}");
+
+            Console.WriteLine("\nPer-Day Budget:");
+            foreach (var perDayBudget in perDayBudgets)
+            {
+                Console.WriteLine($"- {perDayBudget.Key}: ${perDayBudget.Value:F2}");
+            }
+
+            double totalAllocated = perDayBudgets.Values.Sum() * tripDays;
+            Console.WriteLine($"\nTotal Allocated: ${totalAllocated:F2}");
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"Error: {e.Message}");
+        }
+    }
+}

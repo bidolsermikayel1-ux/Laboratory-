@@ -1,0 +1,97 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Attendance
+{
+    private string studentName;
+    private string attendanceRecord;
+    public Attendance(string studentName, string attendanceRecord)
+    {
+        if (attendanceRecord.Length != 30)
+        {
+            throw new ArgumentException("Attendance record must be 30 characters long.");
+        }
+
+        this.studentName = studentName;
+        this.attendanceRecord = attendanceRecord.ToUpper();
+    }
+
+    public int Streak()
+    {
+        int maxStreak = 0;
+        int currentStreak = 0;
+
+        foreach (char record in attendanceRecord)
+        {
+            if (record == '1' || record == 'Y')
+            {
+                currentStreak++;
+                maxStreak = Math.Max(maxStreak, currentStreak);
+            }
+            else
+            {
+                currentStreak = 0;
+            }
+        }
+
+        return maxStreak;
+    }
+
+    public double AbsenceRate()
+    {
+        int absentDays = attendanceRecord.Count(record => record == '0' || record == 'N');
+        return (double)absentDays / 30;
+    }
+
+    public string GetStudentName()
+    {
+        return studentName;
+    }
+}
+
+public class ClassroomAttendanceAnalyzer
+{
+    public static List<string> FlagStudents(List<Attendance> attendances, double absenceThreshold, int minStreak)
+    {
+        List<string> flaggedStudents = new List<string>();
+
+        foreach (Attendance attendance in attendances)
+        {
+            if (attendance.AbsenceRate() > absenceThreshold || attendance.Streak() < minStreak)
+            {
+                flaggedStudents.Add(attendance.GetStudentName());
+            }
+        }
+
+        return flaggedStudents;
+    }
+
+    public static void Main(string[] args)
+    {
+        
+        List<Attendance> attendances = new List<Attendance>
+        {
+            new Attendance("Alice", "YYYYYYYYYYYYYYYYYYYYYYYYYYYYYY"),
+            new Attendance("Bob",   "111111111111111111111111111111"),
+            new Attendance("Charlie", "YYYYYYYYYYYYYYYYYYYYYYYYYYNNNN"),
+            new Attendance("David", "111111111111111111110000000000"),
+            new Attendance("Eve",   "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNN"),
+            new Attendance("Frank", "YYYYYYYYYYYYYYYYYYYYYYNNYYYYYY")
+        };
+
+        double absenceThreshold = 0.2; 
+        int minStreak = 10;
+
+        List<string> flaggedStudents = FlagStudents(attendances, absenceThreshold, minStreak);
+
+        Console.WriteLine($"Absence Threshold: {absenceThreshold:P0}");
+        Console.WriteLine($"Minimum Streak: {minStreak}");
+
+        Console.WriteLine("\nFlagged Students:");
+        foreach (string student in flaggedStudents)
+        {
+            Console.WriteLine(student);
+        }
+    }
+}

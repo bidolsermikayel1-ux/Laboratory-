@@ -1,0 +1,145 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Item
+{
+    public string Code { get; set; }
+    public string Name { get; set; }
+    public decimal UnitPrice { get; set; }
+    public int CurrentStock { get; set; }
+    public int MinStock { get; set; }
+    public int[] SalesLast7Days { get; set; }
+
+    public Item(string code, string name, decimal unitPrice, int currentStock, int minStock, int[] salesLast7Days)
+    {
+        Code = code;
+        Name = name;
+        UnitPrice = ValidatePositive(unitPrice, "Unit Price");
+        CurrentStock = ValidatePositive(currentStock, "Current Stock");
+        MinStock = ValidatePositive(minStock, "Min Stock");
+        SalesLast7Days = salesLast7Days; 
+    }
+
+    private T ValidatePositive<T>(T value, string fieldName) where T : struct, IComparable<T>
+    {
+        if (Comparer<T>.Default.Compare(value, default(T)) < 0)
+        {
+            Console.WriteLine($"Invalid {fieldName}: {value}. Must be positive. Setting to 0.");
+            return default(T); 
+        }
+        return value;
+    }
+
+    public bool NeedsReorder(int leadTime)
+    {
+        double avgDailySales = SalesLast7Days.Average();
+        return CurrentStock < (avgDailySales * leadTime);
+    }
+
+    public double GetUrgencyScore(int leadTime)
+    {
+        double avgDailySales = SalesLast7Days.Average();
+        double expectedStockAtReorder = avgDailySales * leadTime;
+        return expectedStockAtReorder - CurrentStock; 
+    }
+}
+
+public class InventoryReorderAdvisor
+{
+    public static void Main(string[] args)
+    {
+        Console.Write("Enter the number of items: ");
+        int numberOfItems = int.Parse(Console.ReadLine());
+
+        List<Item> items = new List<Item>();
+        for (int i = 0; i < numberOfItems; i++)
+        {
+            Console.WriteLine($"\nEnter data for item {i + 1}:");
+            Console.Write("Code: "); string code = Console.ReadLine();
+            Console.Write("Name: "); string name = Console.ReadLine();
+
+            decimal unitPrice = GetDecimalFromInput("Unit Price");
+            int currentStock = GetIntFromInput("Current Stock");
+            int minStock = GetIntFromInput("Min Stock");
+
+            int[] salesLast7Days = GetSalesDataFromInput();
+
+            Item item = new Item(code, name, unitPrice, currentStock, minStock, salesLast7Days);
+            items.Add(item);
+        }
+
+        Console.Write("Enter lead time (days): ");
+        int leadTime = int.Parse(Console.ReadLine());
+
+        Console.WriteLine("\nReorder List:");
+        List<Item> reorderList = items.Where(item => item.NeedsReorder(leadTime)).OrderBy(item => item.GetUrgencyScore(leadTime)).ToList();
+
+        if (reorderList.Count == 0)
+        {
+            Console.WriteLine("No items need reordering.");
+        }
+        else
+        {
+            foreach (Item item in reorderList)
+            {
+                Console.WriteLine($"{item.Code} - {item.Name}: Urgency = {item.GetUrgencyScore(leadTime):F2}, Stock = {item.CurrentStock}");
+            }
+        }
+    }
+
+    static decimal GetDecimalFromInput(string fieldName)
+    {
+        while (true)
+        {
+            Console.Write($"{fieldName}: ");
+            string input = Console.ReadLine();
+            try
+            {
+                return decimal.Parse(input);
+            }
+            catch (FormatException)
+            {
+                Console.WriteLine("Invalid input. Please enter a number.");
+            }
+        }
+    }
+
+    static int GetIntFromInput(string fieldName)
+    {
+        while (true)
+        {
+            Console.Write($"{fieldName}: ");
+            string input = Console.ReadLine();
+            try
+            {
+                return int.Parse(input);
+            }
+            catch (FormatException)
+            {
+                Console.WriteLine("Invalid input. Please enter an integer.");
+            }
+        }
+    }
+
+    static int[] GetSalesDataFromInput()
+    {
+        while (true)
+        {
+            Console.Write("Sales for last 7 days (space-separated): ");
+            string input = Console.ReadLine();
+            try
+            {
+                return input.Split(' ').Select(int.Parse).ToArray();
+            }
+            catch (FormatException)
+            {
+                Console.WriteLine("Invalid input. Please enter numbers separated by spaces.");
+            }
+            catch (Exception e) when (e is IndexOutOfRangeException || e is OverflowException)
+            {
+                Console.WriteLine("Invalid input. Please enter 7 valid numbers separated by spaces.");
+            }
+        }
+    }
+}

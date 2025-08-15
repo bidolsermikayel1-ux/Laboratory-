@@ -1,0 +1,100 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Box
+{
+    public double MaxWeight { get; set; }
+    public double CurrentWeight { get; set; }
+    public List<double> Items { get; set; } = new List<double>();
+
+    public Box(double maxWeight)
+    {
+        MaxWeight = maxWeight;
+        CurrentWeight = 0;
+    }
+
+    public bool TryAdd(double weight)
+    {
+        if (CurrentWeight + weight <= MaxWeight)
+        {
+            Items.Add(weight);
+            CurrentWeight += weight;
+            return true;
+        }
+        return false;
+    }
+
+    public double FillRatio()
+    {
+        return CurrentWeight / MaxWeight;
+    }
+}
+
+public class ShipmentBoxPacker
+{
+    public enum PackingStrategy { FirstFit, BestFit }
+
+    public static List<Box> PackItems(List<double> itemWeights, double boxCapacity, PackingStrategy strategy)
+    {
+        List<Box> boxes = new List<Box>();
+
+        foreach (double weight in itemWeights)
+        {
+            Box bestBox = null;
+
+            switch (strategy)
+            {
+                case PackingStrategy.FirstFit:
+                    bestBox = boxes.FirstOrDefault(box => box.TryAdd(weight));
+                    break;
+
+                case PackingStrategy.BestFit:
+                    bestBox = boxes.Where(box => box.CurrentWeight + weight <= box.MaxWeight)
+                                     .OrderBy(box => box.MaxWeight - box.CurrentWeight)
+                                     .FirstOrDefault();
+                    if (bestBox != null) bestBox.TryAdd(weight);
+                    break;
+            }
+
+            if (bestBox == null)
+            {
+                Box newBox = new Box(boxCapacity);
+                if (newBox.TryAdd(weight))
+                {
+                    boxes.Add(newBox);
+                }
+                else
+                {
+                    throw new Exception("Item weight exceeds box capacity.");
+                }
+            }
+        }
+
+        return boxes;
+    }
+
+    public static void Main(string[] args)
+    {
+        List<double> itemWeights = new List<double> { 2.5, 1.8, 3.2, 4.1, 1.5, 2.0, 3.7 };
+        double boxCapacity = 7.0;
+        PackingStrategy strategy = PackingStrategy.FirstFit;
+
+        List<Box> usedBoxes = PackItems(itemWeights, boxCapacity, strategy);
+
+        Console.WriteLine($"Packing Strategy: {strategy}");
+        Console.WriteLine($"Box Capacity: {boxCapacity}");
+        Console.WriteLine($"Total Boxes Used: {usedBoxes.Count}");
+
+        double totalWeight = 0;
+        for (int i = 0; i < usedBoxes.Count; i++)
+        {
+            Box box = usedBoxes[i];
+            Console.WriteLine($"Box {i + 1}: Fill Ratio = {box.FillRatio():P2}, Items = [{string.Join(", ", box.Items)}]");
+            totalWeight += box.CurrentWeight;
+        }
+
+        Console.WriteLine($"Total Weight Packed: {totalWeight}");
+        Console.WriteLine($"Total Items Weight: {itemWeights.Sum()}");
+    }
+}

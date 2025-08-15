@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Ingredient
+{
+    public string Name { get; set; }
+    public double Quantity { get; set; }
+    public string Unit { get; set; }
+
+    public Ingredient(string name, double quantity, string unit)
+    {
+        Name = name;
+        Quantity = quantity;
+        Unit = unit;
+    }
+
+    public Ingredient Scale(double scaleFactor)
+    {
+        return new Ingredient(Name, Quantity * scaleFactor, Unit);
+    }
+
+    
+    public string NormalizeUnit()
+    {
+        string unit = Unit.ToLower();
+        if (unit == "tablespoon" || unit == "tablespoons" || unit == "tbsp") return "tbsp";
+        if (unit == "teaspoon" || unit == "teaspoons" || unit == "tsp") return "tsp";
+        if (unit == "gram" || unit == "grams" || unit == "g") return "g";
+        if (unit == "kilogram" || unit == "kilograms" || unit == "kg") return "kg";
+        if (unit == "ounce" || unit == "ounces" || unit == "oz") return "oz";
+        if (unit == "cup" || unit == "cups") return "cup";
+        return unit; 
+    }
+
+    public override string ToString()
+    {
+        return $"{Quantity} {Unit} {Name}";
+    }
+}
+
+public class RecipeScalerPantryChecker
+{
+    public static Dictionary<string, double> CheckPantryShortages(List<Ingredient> recipeIngredients, Dictionary<string, double> pantryQuantities)
+    {
+        Dictionary<string, double> shoppingList = new Dictionary<string, double>();
+
+        foreach (Ingredient ingredient in recipeIngredients)
+        {
+            string normalizedUnit = ingredient.NormalizeUnit();
+            string ingredientName = ingredient.Name;
+            double requiredQuantity = ingredient.Quantity;
+
+            if (pantryQuantities.ContainsKey(ingredientName))
+            {
+                double availableQuantity = pantryQuantities[ingredientName];
+
+                
+                if (normalizedUnit == ingredient.NormalizeUnit())
+                {
+                    if (availableQuantity < requiredQuantity)
+                    {
+                        shoppingList[ingredientName] = requiredQuantity - availableQuantity;
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"Warning: Cannot compare {ingredientName} due to incompatible units ({normalizedUnit} vs. pantry). Assuming shortage.");
+                    shoppingList[ingredientName] = requiredQuantity;
+                }
+            }
+            else
+            {
+                
+                shoppingList[ingredientName] = requiredQuantity;
+            }
+        }
+
+        return shoppingList;
+    }
+
+    public static void Main(string[] args)
+    {
+        
+        int baseServings = 4;
+        int targetServings = 6;
+
+        List<Ingredient> baseRecipe = new List<Ingredient>
+        {
+            new Ingredient("Flour", 2, "cup"),
+            new Ingredient("Sugar", 0.5, "cup"),
+            new Ingredient("Butter", 0.25, "cup"),
+            new Ingredient("Eggs", 2, "")
+        };
+
+        Dictionary<string, double> pantry = new Dictionary<string, double>
+        {
+            { "Flour", 1.5 },
+            { "Sugar", 0.8 },
+            { "Eggs", 1 }
+        };
+
+       
+        double scaleFactor = (double)targetServings / baseServings;
+        List<Ingredient> scaledRecipe = baseRecipe.Select(ingredient => ingredient.Scale(scaleFactor)).ToList();
+
+        Console.WriteLine($"Scaled Recipe (x{scaleFactor}):");
+        foreach (Ingredient ingredient in scaledRecipe)
+        {
+            Console.WriteLine(ingredient);
+        }
+
+        
+        Dictionary<string, double> shoppingList = CheckPantryShortages(scaledRecipe, pantry);
+
+        Console.WriteLine("\nShopping List:");
+        foreach (var item in shoppingList)
+        {
+            
+            Ingredient ingredient = scaledRecipe.FirstOrDefault(i => i.Name == item.Key);
+            string unit = ingredient != null ? ingredient.Unit : ""; 
+
+            Console.WriteLine($"- {item.Value} {unit} {item.Key}");
+        }
+    }
+}

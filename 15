@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+public class LogEntry
+{
+    public string Severity { get; set; }
+    public string Code { get; set; }
+
+    public LogEntry(string severity, string code)
+    {
+        Severity = severity;
+        Code = code;
+    }
+
+    public static LogEntry Parse(string logLine)
+    {
+        string pattern = @"(ERROR|WARN):(.*?)(\d+)";
+        Match match = Regex.Match(logLine, pattern, RegexOptions.IgnoreCase);
+
+        if (match.Success)
+        {
+            string severity = match.Groups[1].Value.ToUpper();
+            string code = match.Groups[3].Value;
+            return new LogEntry(severity, code);
+        }
+
+        return null;
+    }
+}
+
+public class LogAnalyzer
+{
+    public static void Main(string[] args)
+    {
+        Console.Write("Enter the number of log lines: ");
+        int n = int.Parse(Console.ReadLine());
+
+        List<string> logLines = new List<string>();
+        for (int i = 0; i < n; i++)
+        {
+            Console.Write($"Enter log line {i + 1}: ");
+            logLines.Add(Console.ReadLine());
+        }
+
+        Dictionary<string, int> codeCounts = new Dictionary<string, int>();
+        int totalValidEntries = 0;
+
+        foreach (string logLine in logLines)
+        {
+            LogEntry entry = LogEntry.Parse(logLine);
+            if (entry != null)
+            {
+                totalValidEntries++; 
+                if (codeCounts.ContainsKey(entry.Code))
+                {
+                    codeCounts[entry.Code]++;
+                }
+                else
+                {
+                    codeCounts[entry.Code] = 1;
+                }
+            }
+        }
+
+        Console.Write("Enter the number of top error codes to display (K): ");
+        int k = int.Parse(Console.ReadLine());
+
+        var topKCodes = codeCounts.OrderByDescending(pair => pair.Value)
+                                    .Take(k)
+                                    .ToList();
+
+        Console.WriteLine("\nTop Error Codes:");
+        foreach (var code in topKCodes)
+        {
+            double percentage = (double)code.Value / totalValidEntries * 100;
+            Console.WriteLine($"Code: {code.Key}, Count: {code.Value}, Percentage: {percentage:F2}%");
+        }
+    }
+}

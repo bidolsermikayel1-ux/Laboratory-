@@ -1,0 +1,141 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Student
+{
+    public string Name { get; set; }
+    public string Zone { get; set; }
+
+    public Student(string name, string zone)
+    {
+        Name = name;
+        Zone = zone;
+    }
+
+    public override string ToString()
+    {
+        return $"Name: {Name}, Zone: {Zone}";
+    }
+}
+
+public class Bus
+{
+    public int Capacity { get; set; }
+    public List<Student> AssignedStudents { get; set; } = new List<Student>();
+    public string PrimaryZone { get; set; } 
+    public Bus(int capacity, string primaryZone)
+    {
+        Capacity = capacity;
+        PrimaryZone = primaryZone;
+    }
+
+    public bool CanAddStudent()
+    {
+        return AssignedStudents.Count < Capacity;
+    }
+
+    public bool AddStudent(Student student)
+    {
+        if (CanAddStudent())
+        {
+            AssignedStudents.Add(student);
+            return true;
+        }
+        return false;
+    }
+
+    public int RemainingCapacity()
+    {
+        return Capacity - AssignedStudents.Count;
+    }
+
+    public override string ToString()
+    {
+        return $"Primary Zone: {PrimaryZone}, Students: {AssignedStudents.Count}/{Capacity}";
+    }
+}
+
+public class SchoolBusRouteOptimizer
+{
+    public static (List<Bus>, List<Student>) AssignStudentsToBuses(List<Student> students, List<Bus> buses)
+    {
+        List<Student> unassignedStudents = new List<Student>();
+
+        
+        foreach (Bus bus in buses)
+        {
+            List<Student> studentsInZone = students.Where(s => s.Zone == bus.PrimaryZone).ToList();
+            foreach (Student student in studentsInZone)
+            {
+                if (bus.AddStudent(student))
+                {
+                    students.Remove(student); 
+                }
+            }
+        }
+
+        
+        foreach (Bus bus in buses)
+        {
+            foreach (Student student in students.ToList()) 
+            {
+                if (bus.AddStudent(student))
+                {
+                    students.Remove(student); 
+                }
+            }
+        }
+
+        unassignedStudents.AddRange(students); 
+
+        return (buses, unassignedStudents);
+    }
+
+    public static void Main(string[] args)
+    {
+        
+        List<Student> students = new List<Student>
+        {
+            new Student("Alice", "Zone A"),
+            new Student("Bob", "Zone B"),
+            new Student("Charlie", "Zone A"),
+            new Student("David", "Zone C"),
+            new Student("Eve", "Zone B"),
+            new Student("Frank", "Zone A"),
+            new Student("Grace", "Zone C"),
+            new Student("Henry", "Zone B"),
+            new Student("Ivy", "Zone A"),
+            new Student("Jack", "Zone C"),
+            new Student("Kelly", "Zone D")
+        };
+
+        List<Bus> buses = new List<Bus>
+        {
+            new Bus(4, "Zone A"),
+            new Bus(3, "Zone B"),
+            new Bus(3, "Zone C")
+        };
+
+        (List<Bus> assignedBuses, List<Student> unassignedStudents) = AssignStudentsToBuses(students, buses);
+
+        Console.WriteLine("Bus Assignments:");
+        foreach (Bus bus in assignedBuses)
+        {
+            Console.WriteLine($"Bus - {bus}");
+            foreach (Student student in bus.AssignedStudents)
+            {
+                Console.WriteLine($"  - {student}");
+            }
+        }
+
+        if (unassignedStudents.Count > 0)
+        {
+            Console.WriteLine("\nUnassigned Students:");
+            foreach (Student student in unassignedStudents)
+            {
+                Console.WriteLine($"  - {student}");
+            }
+        }
+    }
+}

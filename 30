@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+public class Money : IComparable<Money>
+{
+    public decimal Amount { get; private set; }
+    public string CurrencyCode { get; private set; }
+
+    public Money(string input)
+    {
+        Parse(input);
+    }
+
+    private void Parse(string input)
+    {
+        input = input.Trim();
+
+        
+        Match match1 = Regex.Match(input, @"^(\D+)\s*([\d,\.]+)", RegexOptions.IgnoreCase);
+        if (match1.Success)
+        {
+            string currencySymbol = match1.Groups[1].Value.Trim();
+            string amountString = match1.Groups[2].Value;
+            NumberFormatInfo nfi = GetNumberFormatInfo(currencySymbol);
+
+            try
+            {
+                Amount = decimal.Parse(amountString, nfi);
+                CurrencyCode = GetCurrencyCode(currencySymbol);
+                return;
+            }
+            catch (FormatException)
+            {
+                
+            }
+        }
+
+        
+        Match match2 = Regex.Match(input, @"([\d,\.]+)\s*(\D+)$", RegexOptions.IgnoreCase);
+        if (match2.Success)
+        {
+            string amountString = match2.Groups[1].Value;
+            string currencyCode = match2.Groups[2].Value.Trim();
+            NumberFormatInfo nfi = GetNumberFormatInfo(null); 
+
+            try
+            {
+                Amount = decimal.Parse(amountString, nfi);
+                CurrencyCode = GetCurrencyCode(currencyCode);
+                return;
+            }
+            catch (FormatException)
+            {
+                
+            }
+        }
+
+        throw new FormatException($"Ambiguous currency format: {input}");
+    }
+
+    private NumberFormatInfo GetNumberFormatInfo(string currencySymbol)
+    {
+        NumberFormatInfo nfi = new NumberFormatInfo();
+
+        
+        if (currencySymbol == "$")
+        {
+            nfi.CurrencySymbol = "$";
+            nfi.NumberDecimalSeparator = ".";
+            nfi.NumberGroupSeparator = ",";
+        }
+        else if (currencySymbol == "PHP")
+        {
+             nfi.CurrencySymbol = "PHP";
+             nfi.NumberDecimalSeparator = ".";
+             nfi.NumberGroupSeparator = ",";
+        }
+        else
+        {
+            
+            nfi.CurrencySymbol = "$";
+            nfi.NumberDecimalSeparator = ".";
+            nfi.NumberGroupSeparator = ",";
+        }
+
+        return nfi;
+    }
+
+    private string GetCurrencyCode(string symbolOrCode)
+    {
+      
+        switch (symbolOrCode.ToUpper())
+        {
+            case "$": return "USD";
+            case "USD": return "USD";
+            case "PHP": return "PHP";
+            case "£": return "GBP";
+            case "GBP": return "GBP";
+            case "€": return "EUR";
+            case "EUR": return "EUR";
+
+            default: throw new FormatException($"Unknown currency symbol or code: {symbolOrCode}");
+        }
+    }
+
+    public override string ToString()
+    {
+        return $"{Amount:F2} {CurrencyCode}";
+    }
+
+    public int CompareTo(Money other)
+    {
+        if (other == null) return 1;
+        return Amount.CompareTo(other.Amount);
+    }
+}
+
+public class CurrencyFormatterParser
+{
+    public static void Main(string[] args)
+    {
+        List<string> inputs = new List<string> { "$1,299.50", "1299,50", "PHP 1299.5", "£500", "200 EUR" };
+        List<Money> moneyList = new List<Money>();
+
+        foreach (string input in inputs)
+        {
+            try
+            {
+                Money money = new Money(input);
+                moneyList.Add(money);
+            }
+            catch (FormatException e)
+            {
+                Console.WriteLine($"Error parsing '{input}': {e.Message}");
+            }
+        }
+
+        moneyList.Sort();
+
+        Console.WriteLine("Parsed and Sorted Money Values:");
+        foreach (Money money in moneyList)
+        {
+            Console.WriteLine(money);
+        }
+    }
+}

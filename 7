@@ -1,0 +1,124 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class UserFitness
+{
+    public string Name { get; set; }
+    public int[] DailySteps { get; set; }
+    public int[] DailyCalories { get; set; }
+    public int StepGoal { get; set; }
+    public int CalorieGoal { get; set; }
+
+    public UserFitness(string name, int[] dailySteps, int[] dailyCalories, int stepGoal, int calorieGoal)
+    {
+        Name = name;
+        DailySteps = dailySteps;
+        DailyCalories = dailyCalories;
+        StepGoal = stepGoal;
+        CalorieGoal = calorieGoal;
+    }
+
+    public double AverageSteps() => DailySteps.Average();
+    public double AverageCalories() => DailyCalories.Average();
+
+    public string BestDay()
+    {
+        int bestDayIndex = 0;
+        for (int i = 1; i < 7; i++)
+        {
+            if (DailySteps[i] > DailySteps[bestDayIndex])
+            {
+                bestDayIndex = i;
+            }
+        }
+        return DayOfWeek(bestDayIndex);
+    }
+
+    private string DayOfWeek(int dayIndex)
+    {
+        switch (dayIndex)
+        {
+            case 0: return "Sunday";
+            case 1: return "Monday";
+            case 2: return "Tuesday";
+            case 3: return "Wednesday";
+            case 4: return "Thursday";
+            case 5: return "Friday";
+            case 6: return "Saturday";
+            default: return "Invalid Day";
+        }
+    }
+
+    public bool OnTrack()
+    {
+        int daysMet = 0;
+        for (int i = 0; i < 7; i++)
+        {
+            if (DailySteps[i] >= StepGoal && DailyCalories[i] <= CalorieGoal)
+            {
+                daysMet++;
+            }
+        }
+        return daysMet >= 5;
+    }
+}
+
+public class FitnessTracker
+{
+    public static void Main(string[] args)
+    {
+        Console.Write("Enter the number of users: ");
+        int numberOfUsers = int.Parse(Console.ReadLine());
+
+        List<UserFitness> users = new List<UserFitness>();
+
+        for (int i = 0; i < numberOfUsers; i++)
+        {
+            Console.WriteLine($"\nEnter data for user {i + 1}:");
+            Console.Write("Name: ");
+            string name = Console.ReadLine();
+
+            int[] dailySteps = GetValidArray("steps");
+            int[] dailyCalories = GetValidArray("calories");
+
+            Console.Write("Enter step goal: ");
+            int stepGoal = int.Parse(Console.ReadLine());
+            Console.Write("Enter calorie goal: ");
+            int calorieGoal = int.Parse(Console.ReadLine());
+
+            UserFitness user = new UserFitness(name, dailySteps, dailyCalories, stepGoal, calorieGoal);
+            users.Add(user);
+        }
+
+        Console.WriteLine("\nFitness Report:");
+        foreach (UserFitness user in users)
+        {
+            Console.WriteLine($"Name: {user.Name}");
+            Console.WriteLine($"Average Steps: {user.AverageSteps():F2}");
+            Console.WriteLine($"Average Calories: {user.AverageCalories():F2}");
+            Console.WriteLine($"Best Day for Steps: {user.BestDay()}");
+            Console.WriteLine($"On Track: {user.OnTrack()}");
+            Console.WriteLine("----------------------");
+        }
+    }
+
+    static int[] GetValidArray(string type)
+    {
+        int[] array = new int[7];
+        for (int i = 0; i < 7; i++)
+        {
+            while (true)
+            {
+                Console.Write($"Enter {type} for day {i + 1}: ");
+                if (int.TryParse(Console.ReadLine(), out int value))
+                {
+                    array[i] = value;
+                    break;
+                }
+                Console.WriteLine("Invalid input.  Please enter an integer.");
+            }
+        }
+        return array;
+    }
+}

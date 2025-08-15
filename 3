@@ -1,0 +1,146 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class FareRule
+{
+    public decimal BaseRate { get; set; }
+    public decimal PeakMultiplier { get; set; }
+    public decimal StudentDiscount { get; set; }
+    public decimal SeniorDiscount { get; set; }
+
+    public FareRule(decimal baseRate, decimal peakMultiplier, decimal studentDiscount, decimal seniorDiscount)
+    {
+        BaseRate = baseRate;
+        PeakMultiplier = peakMultiplier;
+        StudentDiscount = studentDiscount;
+        SeniorDiscount = seniorDiscount;
+    }
+}
+
+public class BusFareCalculator
+{
+    static Dictionary<string, decimal> couponDiscounts = new Dictionary<string, decimal>
+    {
+        {"SAVE10", 0.10m},
+        {"SAVE20", 0.20m},
+        {"FREERIDE", 1.00m}
+    };
+
+    public static void Main(string[] args)
+    {
+        decimal distance = GetValidDistance();
+        string timeSlot = GetValidTimeSlot();
+        string passengerType = GetValidPassengerType();
+        string couponCodes = GetCouponCodes();
+
+        FareRule fareRule = new FareRule(5.00m, 1.50m, 0.25m, 0.40m); 
+
+        decimal fare = CalculateFare(distance, timeSlot, passengerType, couponCodes, fareRule);
+        Console.WriteLine($"\nFare: {fare:F2}");
+    }
+
+    static decimal GetValidDistance()
+    {
+        decimal distance;
+        while (true)
+        {
+            Console.Write("Enter trip distance (km): ");
+            if (decimal.TryParse(Console.ReadLine(), out distance) && distance > 0)
+            {
+                return distance;
+            }
+            Console.WriteLine("Invalid distance. Please enter a positive number.");
+        }
+    }
+
+    static string GetValidTimeSlot()
+    {
+        string timeSlot;
+        while (true)
+        {
+            Console.Write("Enter time slot (peak/off-peak): ");
+            timeSlot = Console.ReadLine().ToLower();
+            if (timeSlot == "peak" || timeSlot == "off-peak")
+            {
+                return timeSlot;
+            }
+            Console.WriteLine("Invalid time slot. Please enter 'peak' or 'off-peak'.");
+        }
+    }
+
+    static string GetValidPassengerType()
+    {
+        string passengerType;
+        while (true)
+        {
+            Console.Write("Enter passenger type (adult/student/senior): ");
+            passengerType = Console.ReadLine().ToLower();
+            if (passengerType == "adult" || passengerType == "student" || passengerType == "senior")
+            {
+                return passengerType;
+            }
+            Console.WriteLine("Invalid passenger type. Please enter 'adult', 'student', or 'senior'.");
+        }
+    }
+
+    static string GetCouponCodes()
+    {
+        Console.Write("Enter coupon codes (comma-separated, or leave blank): ");
+        return Console.ReadLine().ToUpper();
+    }
+
+    static decimal CalculateFare(decimal distance, string timeSlot, string passengerType, string couponCodes, FareRule fareRule)
+    {
+        decimal baseFare = fareRule.BaseRate * distance;
+
+        if (timeSlot == "peak")
+        {
+            baseFare *= fareRule.PeakMultiplier;
+        }
+
+        decimal discount = 0;
+        switch (passengerType)
+        {
+            case "student":
+                discount = fareRule.StudentDiscount;
+                break;
+            case "senior":
+                discount = fareRule.SeniorDiscount;
+                break;
+            case "adult":
+                break; 
+            default:
+                Console.WriteLine("Unknown passenger type. No discount applied.");
+                break;
+        }
+        baseFare *= (1 - discount);
+
+        decimal bestCouponDiscount = GetBestCouponDiscount(couponCodes);
+        baseFare *= (1 - bestCouponDiscount);
+
+        return baseFare;
+    }
+
+    static decimal GetBestCouponDiscount(string couponCodes)
+    {
+        if (string.IsNullOrEmpty(couponCodes))
+        {
+            return 0;
+        }
+
+        string[] codes = couponCodes.Split(',');
+        decimal bestDiscount = 0;
+
+        foreach (string code in codes)
+        {
+            string trimmedCode = code.Trim();
+            if (couponDiscounts.ContainsKey(trimmedCode) && couponDiscounts[trimmedCode] > bestDiscount)
+            {
+                bestDiscount = couponDiscounts[trimmedCode];
+            }
+        }
+
+        return bestDiscount;
+    }
+}

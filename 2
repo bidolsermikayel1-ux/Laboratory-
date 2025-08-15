@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Item
+{
+    public string Code { get; set; }
+    public string Name { get; set; }
+    public decimal UnitPrice { get; set; }
+    public int CurrentStock { get; set; }
+    public int MinimumStock { get; set; }
+    public int[] SalesLast7Days { get; set; }
+
+    public Item(string code, string name, decimal unitPrice, int currentStock, int minimumStock, int[] salesLast7Days)
+    {
+        Code = code;
+        Name = name;
+        UnitPrice = unitPrice;
+        CurrentStock = currentStock;
+        MinimumStock = minimumStock;
+        SalesLast7Days = salesLast7Days;
+    }
+
+    public bool NeedsReorder(int leadTime)
+    {
+        double averageDailySales = SalesLast7Days.Average();
+        double expectedStockNeeded = averageDailySales * leadTime;
+
+        if (CurrentStock < expectedStockNeeded)
+        {
+            return true;
+        }
+        else
+        {
+            return false;
+        }
+    }
+
+    public double GetUrgencyScore(int leadTime)
+    {
+        double averageDailySales = SalesLast7Days.Average();
+        double expectedStockNeeded = averageDailySales * leadTime;
+        double urgencyScore = expectedStockNeeded - CurrentStock;
+        return urgencyScore;
+    }
+}
+
+public class InventoryManager
+{
+    public static void Main(string[] args)
+    {
+        Console.Write("Enter the number of items: ");
+        int numberOfItems = int.Parse(Console.ReadLine());
+
+        List<Item> inventory = new List<Item>();
+
+        for (int i = 0; i < numberOfItems; i++)
+        {
+            Console.WriteLine($"\nEnter data for item {i + 1}:");
+
+            Console.Write("Item Code: ");
+            string code = Console.ReadLine();
+
+            Console.Write("Item Name: ");
+            string name = Console.ReadLine();
+
+            Console.Write("Unit Price: ");
+            decimal unitPrice = decimal.Parse(Console.ReadLine());
+
+            Console.Write("Current Stock: ");
+            int currentStock = int.Parse(Console.ReadLine());
+
+            Console.Write("Minimum Stock: ");
+            int minimumStock = int.Parse(Console.ReadLine());
+
+            Console.Write("Sales for the last 7 days (separated by spaces): ");
+            string salesInput = Console.ReadLine();
+            int[] salesLast7Days = salesInput.Split(' ').Select(int.Parse).ToArray();
+
+            Item newItem = new Item(code, name, unitPrice, currentStock, minimumStock, salesLast7Days);
+            inventory.Add(newItem);
+        }
+
+        Console.Write("Enter lead time (in days): ");
+        int leadTime = int.Parse(Console.ReadLine());
+
+        List<Item> itemsToReorder = new List<Item>();
+        foreach (Item item in inventory)
+        {
+            if (item.NeedsReorder(leadTime))
+            {
+                itemsToReorder.Add(item);
+            }
+        }
+
+        itemsToReorder = itemsToReorder.OrderBy(item => item.GetUrgencyScore(leadTime)).ToList();
+
+        Console.WriteLine("\nItems to Reorder:");
+        foreach (Item item in itemsToReorder)
+        {
+            Console.WriteLine($"Code: {item.Code}, Name: {item.Name}, Urgency Score: {item.GetUrgencyScore(leadTime):F2}, Current Stock: {item.CurrentStock}");
+        }
+    }
+}

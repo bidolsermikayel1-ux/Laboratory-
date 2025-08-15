@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+public class ShortUrl
+{
+    private static readonly string Base62Chars = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    private static readonly Random Random = new Random();
+    private static readonly Dictionary<string, ShortUrl> ShortCodeMap = new Dictionary<string, ShortUrl>(); 
+    private static readonly HashSet<string> UsedShortCodes = new HashSet<string>();
+
+    public string OriginalUrl { get; private set; }
+    public string ShortCode { get; private set; }
+    public Dictionary<DateTime, int> VisitCounts { get; private set; } = new Dictionary<DateTime, int>();
+
+    public ShortUrl(string originalUrl, string customAlias = null)
+    {
+        if (!IsValidUrl(originalUrl))
+        {
+            throw new ArgumentException("Invalid URL format.");
+        }
+
+        OriginalUrl = originalUrl;
+
+        if (!string.IsNullOrEmpty(customAlias))
+        {
+            if (UsedShortCodes.Contains(customAlias))
+            {
+                throw new ArgumentException("Custom alias already in use.");
+            }
+            ShortCode = customAlias;
+        }
+        else
+        {
+            ShortCode = GenerateUniqueShortCode();
+        }
+        UsedShortCodes.Add(ShortCode);
+        ShortCodeMap[ShortCode] = this;
+    }
+
+    private bool IsValidUrl(string url)
+    {
+        
+        string pattern = @"^(https?://)?([\w-]+(\.[\w-]+)+)([\w.,@?^=%&:/~+#-]*[\w@?^=%&/~+#-])?$";
+        Regex regex = new Regex(pattern, RegexOptions.IgnoreCase);
+        return regex.IsMatch(url);
+    }
+
+    private string GenerateUniqueShortCode()
+    {
+        string shortCode;
+        do
+        {
+            shortCode = GenerateBase62Code(8); 
+        } while (UsedShortCodes.Contains(shortCode)); 
+
+        return shortCode;
+    }
+
+    private string GenerateBase62Code(int length)
+    {
+        return new string(Enumerable.Repeat(Base62Chars, length)
+            .Select(s => s[Random.Next(s.Length)]).ToArray());
+    }
+
+    public void RecordVisit()
+    {
+        DateTime today = DateTime.Today;
+        if (VisitCounts.ContainsKey(today))
+        {
+            VisitCounts[today]++;
+        }
+        else
+        {
+            VisitCounts[today] = 1;
+        }
+    }
+
+    public static ShortUrl FindByShortCode(string shortCode)
+    {
+        return ShortCodeMap.ContainsKey(shortCode) ? ShortCodeMap[shortCode] : null;
+    }
+
+    public int GetTotalVisits()
+    {
+        return VisitCounts.Values.Sum();
+    }
+
+    public Dictionary<DateTime, int> GetDailyVisitCounts()
+    {
+        return VisitCounts;
+    }
+}
+
+public class URLShortenerSimulator
+{
+    public static void Main(string[] args)
+    {
+        while (true)
+        {
+            Console.WriteLine("\nURL Shortener Menu:");
+            Console.WriteLine("1. Add URL");
+            Console.WriteLine("2. Visit URL");
+            Console.WriteLine("3. Stats for Short Code");
+            Console.WriteLine("4. Exit");
+
+            Console.Write("Enter your choice: ");
+            string choice = Console.ReadLine();
+
+            switch (choice)
+            {
+                case "1":
+                    AddUrl();
+                    break;
+                case "2":
+                    VisitUrl();
+                    break;
+                case "3":
+                    ShowStats();
+                    break;
+                case "4":
+                    Console.WriteLine("Exiting...");
+                    return;
+                default:
+                    Console.WriteLine("Invalid choice.");
+                    break;
+            }
+        }
+    }
+
+    static void AddUrl()
+    {
+        Console.Write("Enter original URL: ");
+        string originalUrl = Console.ReadLine();
+
+        Console.Write("Enter custom alias (optional, leave blank for auto-generate): ");
+        string customAlias = Console.ReadLine();
+
+        try
+        {
+            ShortUrl shortUrl = new ShortUrl(originalUrl, customAlias);
+            Console.WriteLine($"Short code: {shortUrl.ShortCode}");
+        }
+        catch (ArgumentException e)
+        {
+            Console.WriteLine($"Error: {e.Message}");
+        }
+    }
+
+    static void VisitUrl()
+    {
+        Console.Write("Enter short code: ");
+        string shortCode = Console.ReadLine();
+
+        ShortUrl shortUrl = ShortUrl.FindByShortCode(shortCode);
+        if (shortUrl != null)
+        {
+            shortUrl.RecordVisit();
+            Console.WriteLine($"Redirecting to: {shortUrl.OriginalUrl}");
+            
+        }
+        else
+        {
+            Console.WriteLine("Short code not found.");
+        }
+    }
+
+    static void ShowStats()
+    {
+        Console.Write("Enter short code: ");
+        string shortCode = Console.ReadLine();
+
+        ShortUrl shortUrl = ShortUrl.FindByShortCode(shortCode);
+        if (shortUrl != null)
+        {
+            Console.WriteLine($"Total visits: {shortUrl.GetTotalVisits()}");
+            Console.WriteLine("Daily visits:");
+            foreach (var kvp in shortUrl.GetDailyVisitCounts())
+            {
+                Console.WriteLine($"- {kvp.Key:yyyy-MM-dd}: {kvp.Value}");
+            }
+        }
+        else
+        {
+            Console.WriteLine("Short code not found.");
+        }
+    }
+}

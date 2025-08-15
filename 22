@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+public class Email
+{
+    public string Address { get; private set; }
+    public string Name { get; private set; }
+    public string Domain { get; private set; }
+    public bool IsValid { get; private set; }
+
+    public Email(string address)
+    {
+        Address = address.ToLower();
+        IsValid = ValidateEmail(Address);
+
+        if (IsValid)
+        {
+            string[] parts = Address.Split('@');
+            Name = parts[0];
+            Domain = parts[1];
+        }
+        else
+        {
+            Name = string.Empty;
+            Domain = string.Empty;
+        }
+    }
+
+    private bool ValidateEmail(string email)
+    {
+        if (string.IsNullOrEmpty(email))
+            return false;
+
+        string pattern = @"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$";
+        Regex regex = new Regex(pattern);
+        return regex.IsMatch(email);
+    }
+}
+
+public class EmailValidatorGrouper
+{
+    public static void ProcessEmails(string commaSeparatedEmails)
+    {
+        string[] emailArray = commaSeparatedEmails.Split(',');
+        List<Email> emails = new List<Email>();
+
+        foreach (string emailStr in emailArray)
+        {
+            string trimmedEmail = emailStr.Trim();
+            emails.Add(new Email(trimmedEmail));
+        }
+
+        var validEmailGroups = emails.Where(e => e.IsValid)
+                                     .GroupBy(e => e.Domain)
+                                     .OrderBy(g => g.Key);
+
+        var invalidEmails = emails.Where(e => !e.IsValid)
+                                  .Select(e => e.Address)
+                                  .ToList();
+
+        Console.WriteLine("Valid Email Groups:");
+        foreach (var group in validEmailGroups)
+        {
+            Console.WriteLine($"Domain: {group.Key}");
+            foreach (var email in group)
+            {
+                Console.WriteLine($"- {email.Address}");
+            }
+        }
+
+        Console.WriteLine("\nInvalid Emails:");
+        foreach (string email in invalidEmails)
+        {
+            Console.WriteLine($"- {email}");
+        }
+    }
+
+    public static void Main(string[] args)
+    {
+        string emails = "test@example.com, invalid-email, another@example.com, test@domain.co.uk, bad@email, third@example.com";
+        ProcessEmails(emails);
+    }
+}

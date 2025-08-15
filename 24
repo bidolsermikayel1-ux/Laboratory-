@@ -1,0 +1,89 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+public class Review
+{
+    private string text;
+    private List<string> tokens;
+
+    public Review(string text)
+    {
+        this.text = text;
+        Tokenize();
+    }
+
+    private void Tokenize()
+    {
+        
+        string cleanedText = Regex.Replace(text.ToLower(), @"[^\w\s]", "");
+        tokens = cleanedText.Split(' ').Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
+    }
+
+    public int ScoreSentiment(string[] positiveKeywords, string[] negativeKeywords)
+    {
+        int positiveScore = tokens.Count(t => positiveKeywords.Contains(t));
+        int negativeScore = tokens.Count(t => negativeKeywords.Contains(t));
+
+        return positiveScore - negativeScore;
+    }
+}
+
+public class SentimentTallier
+{
+    public static (int Positive, int Negative, int Neutral) AnalyzeReviews(List<Review> reviews, string[] positiveKeywords, string[] negativeKeywords)
+    {
+        int positiveCount = 0;
+        int negativeCount = 0;
+        int neutralCount = 0;
+
+        foreach (Review review in reviews)
+        {
+            int score = review.ScoreSentiment(positiveKeywords, negativeKeywords);
+
+            if (score > 0)
+            {
+                positiveCount++;
+            }
+            else if (score < 0)
+            {
+                negativeCount++;
+            }
+            else
+            {
+                neutralCount++;
+            }
+        }
+
+        return (positiveCount, negativeCount, neutralCount);
+    }
+
+    public static void Main(string[] args)
+    {
+        // Sample Data
+        string[] positiveKeywords = { "good", "great", "excellent", "amazing", "love", "best" };
+        string[] negativeKeywords = { "bad", "terrible", "awful", "poor", "hate", "worst" };
+
+        List<Review> reviews = new List<Review>
+        {
+            new Review("This product is great! I love it."),
+            new Review("The worst product I have ever used.  Terrible quality."),
+            new Review("It was okay, nothing special."),
+            new Review("The product was good, but not amazing."),
+            new Review("This is the best product ever!"),
+            new Review("The quality is poor and the service was bad.")
+        };
+
+        (int positive, int negative, int neutral) = AnalyzeReviews(reviews, positiveKeywords, negativeKeywords);
+
+        int totalReviews = reviews.Count;
+        double positiveRatio = (double)positive / totalReviews;
+        double negativeRatio = (double)negative / totalReviews;
+        double neutralRatio = (double)neutral / totalReviews;
+
+        Console.WriteLine($"Positive Reviews: {positive} ({positiveRatio:P2})");
+        Console.WriteLine($"Negative Reviews: {negative} ({negativeRatio:P2})");
+        Console.WriteLine($"Neutral Reviews: {neutral} ({neutralRatio:P2})");
+    }
+}

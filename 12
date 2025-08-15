@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Product
+{
+    public string Brand { get; set; }
+    public string Category { get; set; }
+    public string Color { get; set; }
+    public string Size { get; set; }
+    public int Year { get; set; }
+    public string CustomCode { get; set; }
+
+    private static List<string> allowedCategories = new List<string> { "shirt", "pants", "shoes" };
+    private static List<string> allowedColors = new List<string> { "red", "blue", "green" };
+
+    public Product(string brand, string category, string color, string size, int year, string customCode = "")
+    {
+        Brand = brand;
+        Category = category;
+        Color = color;
+        Size = size;
+        Year = year;
+        CustomCode = customCode;
+
+        if (!allowedCategories.Contains(Category.ToLower()))
+        {
+            throw new ArgumentException($"Invalid category: {Category}. Allowed categories are: {string.Join(", ", allowedCategories)}");
+        }
+
+        if (!allowedColors.Contains(Color.ToLower()))
+        {
+            throw new ArgumentException($"Invalid color: {Color}. Allowed colors are: {string.Join(", ", allowedColors)}");
+        }
+    }
+
+    public string GenerateSku()
+    {
+        string sku = Brand.Substring(0, 3).ToUpper();
+        sku += Category.Substring(0, 3).ToUpper();
+        sku += Color.Substring(0, 3).ToUpper();
+        sku += Size.PadLeft(3, '0');
+        sku += Year.ToString().Substring(2);
+        if (!string.IsNullOrEmpty(CustomCode))
+        {
+            sku += "-" + CustomCode.ToUpper();
+        }
+        return sku;
+    }
+}
+
+public class SkuGenerator
+{
+    public static void Main(string[] args)
+    {
+        List<string> generatedSkus = new List<string>();
+
+        while (true)
+        {
+            Console.Write("Enter brand (or 'exit'): ");
+            string brand = Console.ReadLine();
+            if (brand.ToLower() == "exit") break;
+
+            Console.Write("Enter category: ");
+            string category = Console.ReadLine();
+
+            Console.Write("Enter color: ");
+            string color = Console.ReadLine();
+
+            Console.Write("Enter size: ");
+            string size = Console.ReadLine();
+
+            Console.Write("Enter year: ");
+            int year = int.Parse(Console.ReadLine());
+
+            Console.Write("Enter custom code (optional): ");
+            string customCode = Console.ReadLine();
+
+            try
+            {
+                Product product = new Product(brand, category, color, size, year, customCode);
+                string sku = product.GenerateSku();
+
+                if (generatedSkus.Contains(sku))
+                {
+                    Console.WriteLine("SKU already exists. Please use a different custom code.");
+                }
+                else
+                {
+                    generatedSkus.Add(sku);
+                    Console.WriteLine($"Generated SKU: {sku}");
+                }
+            }
+            catch (ArgumentException e)
+            {
+                Console.WriteLine($"Error: {e.Message}");
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"Error: Invalid input. Please try again.");
+            }
+        }
+    }
+}

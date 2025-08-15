@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Question
+{
+    public string Text { get; set; }
+    public string Topic { get; set; }
+    public int Difficulty { get; set; } 
+
+    public Question(string text, string topic, int difficulty)
+    {
+        Text = text;
+        Topic = topic;
+        Difficulty = difficulty;
+    }
+
+    public override string ToString()
+    {
+        return $"Topic: {Topic}, Difficulty: {Difficulty}, Text: {Text}";
+    }
+}
+
+public class QuizBlueprint
+{
+    public Dictionary<string, Dictionary<int, int>> Requirements { get; set; } = new Dictionary<string, Dictionary<int, int>>();
+    
+
+    public override string ToString()
+    {
+        string s = "";
+        foreach (var topic in Requirements)
+        {
+            s += $"Topic: {topic.Key}\n";
+            foreach (var diff in topic.Value)
+            {
+                s += $"\tDifficulty: {diff.Key}, Count: {diff.Value}\n";
+            }
+        }
+        return s;
+    }
+}
+
+public class QuizRandomizer
+{
+    private List<Question> questionBank;
+    private Random random;
+
+    public QuizRandomizer(List<Question> questionBank, int? seed = null)
+    {
+        this.questionBank = questionBank;
+        this.random = seed.HasValue ? new Random(seed.Value) : new Random();
+    }
+
+    public List<Question> GenerateQuiz(QuizBlueprint blueprint)
+    {
+        List<Question> quiz = new List<Question>();
+
+        foreach (var topicRequirement in blueprint.Requirements)
+        {
+            string topic = topicRequirement.Key;
+            foreach (var difficultyRequirement in topicRequirement.Value)
+            {
+                int difficulty = difficultyRequirement.Key;
+                int count = difficultyRequirement.Value;
+
+                
+                List<Question> availableQuestions = questionBank
+                    .Where(q => q.Topic == topic && q.Difficulty == difficulty)
+                    .ToList();
+
+                if (availableQuestions.Count < count)
+                {
+                    Console.WriteLine($"Warning: Not enough questions for Topic: {topic}, Difficulty: {difficulty}.  Requested {count}, found {availableQuestions.Count}.  Using fallback.");
+                    
+                    quiz.AddRange(GetRandomQuestions(availableQuestions, availableQuestions.Count));
+                }
+                else
+                {
+                    
+                    quiz.AddRange(GetRandomQuestions(availableQuestions, count));
+                }
+            }
+        }
+
+        return quiz;
+    }
+
+    private List<Question> GetRandomQuestions(List<Question> questions, int count)
+    {
+        if (questions.Count <= 0 || count <= 0) return new List<Question>();
+        if (count > questions.Count) count = questions.Count;
+
+        List<Question> randomQuestions = questions.OrderBy(x => random.Next()).Take(count).ToList();
+        return randomQuestions;
+    }
+}
+
+public class QuizGenerator
+{
+    public static void Main(string[] args)
+    {
+        
+        List<Question> questionBank = new List<Question>
+        {
+            new Question("What is 2 + 2?", "Math", 1),
+            new Question("Solve for x: 3x = 9", "Math", 2),
+            new Question("What is the capital of France?", "Geography", 1),
+            new Question("What is the highest mountain in the world?", "Geography", 3),
+            new Question("Who painted the Mona Lisa?", "Art", 2),
+            new Question("Explain the theory of relativity.", "Physics", 5),
+            new Question("What is the speed of light?", "Physics", 4),
+            new Question("What is the chemical symbol for water?", "Chemistry", 1),
+            new Question("Explain the process of photosynthesis.", "Biology", 3),
+            new Question("What is the function of the mitochondria?", "Biology", 2),
+            new Question("What is the distance between Earth and Moon", "Astronomy", 4),
+            new Question("What is a black hole", "Astronomy", 5),
+            new Question("Integrate x^2 from 0 to 1", "Math", 4),
+            new Question("What is the value of pi", "Math", 3),
+            new Question("Describe the rock cycle", "Geology", 2),
+        };
+
+        QuizBlueprint blueprint = new QuizBlueprint
+        {
+            Requirements = new Dictionary<string, Dictionary<int, int>>
+            {
+                { "Math", new Dictionary<int, int> { { 1, 1 }, { 2, 1 }, { 4, 1 } } },
+                { "Geography", new Dictionary<int, int> { { 1, 1 }, { 3, 1 } } },
+                { "Physics", new Dictionary<int, int> { { 4, 1 }, { 5, 1 } } },
+                { "Biology", new Dictionary<int, int> { { 2, 1 }, { 3, 1 } } },
+                { "Astronomy", new Dictionary<int, int> { { 4, 1 }, { 5, 1 } } },
+                { "Geology", new Dictionary<int, int> { { 2, 2 } } }
+            }
+        };
+
+        int? seed = 12345;
+        QuizRandomizer randomizer = new QuizRandomizer(questionBank, seed);
+        List<Question> quiz = randomizer.GenerateQuiz(blueprint);
+
+        Console.WriteLine($"Quiz (Seed: {seed}):");
+        foreach (Question question in quiz)
+        {
+            Console.WriteLine($"- {question}");
+        }
+
+        Console.WriteLine("\nBlueprint:");
+        Console.WriteLine(blueprint);
+    }
+}

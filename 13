@@ -1,0 +1,87 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class CsvRecord
+{
+    public string Line { get; set; }
+    public char Delimiter { get; set; }
+
+    public CsvRecord(string line, char delimiter)
+    {
+        Line = line;
+        Delimiter = delimiter;
+    }
+
+    public List<object> Parse()
+    {
+        List<object> fields = new List<object>();
+        bool inQuotes = false;
+        string currentField = "";
+
+        for (int i = 0; i < Line.Length; i++)
+        {
+            if (Line[i] == '"')
+            {
+                if (inQuotes && i + 1 < Line.Length && Line[i + 1] == '"')
+                {
+                   
+                    currentField += '"';
+                    i++;
+                }
+                else
+                {
+                    inQuotes = !inQuotes;
+                }
+            }
+            else if (Line[i] == Delimiter && !inQuotes)
+            {
+                fields.Add(ConvertField(currentField));
+                currentField = "";
+            }
+            else
+            {
+                currentField += Line[i];
+            }
+        }
+
+        fields.Add(ConvertField(currentField)); 
+        return fields;
+    }
+
+    private object ConvertField(string field)
+    {
+        field = field.Trim();
+        if (int.TryParse(field, out int intValue))
+        {
+            return intValue;
+        }
+        if (decimal.TryParse(field, out decimal decimalValue))
+        {
+            return decimalValue;
+        }
+        return field;
+    }
+}
+
+public class CsvParser
+{
+    public static void Main(string[] args)
+    {
+        Console.Write("Enter CSV line: ");
+        string line = Console.ReadLine();
+
+        Console.Write("Enter delimiter: ");
+        char delimiter = Console.ReadLine()[0];
+
+        CsvRecord record = new CsvRecord(line, delimiter);
+        List<object> fields = record.Parse();
+
+        Console.WriteLine("\nParsed Fields:");
+        for (int i = 0; i < fields.Count; i++)
+        {
+            Console.WriteLine($"Field {i + 1}: {fields[i]} (Type: {fields[i]?.GetType()})");
+        }
+        Console.WriteLine($"\nTotal Field Count: {fields.Count}");
+    }
+}

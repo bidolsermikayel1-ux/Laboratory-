@@ -1,0 +1,117 @@
+using System;
+
+public class Parcel
+{
+    public decimal Length { get; set; }
+    public decimal Width { get; set; }
+    public decimal Height { get; set; }
+    public decimal Weight { get; set; }
+    public string ZoneCode { get; set; }
+    public string Speed { get; set; }
+
+    public Parcel(decimal length, decimal width, decimal height, decimal weight, string zoneCode, string speed)
+    {
+        Length = length;
+        Width = width;
+        Height = height;
+        Weight = weight;
+        ZoneCode = zoneCode;
+        Speed = speed;
+    }
+
+    public decimal DimensionalWeight()
+    {
+        return (Length * Width * Height) / 139;
+    }
+
+    public decimal BillableWeight()
+    {
+        return Math.Max(Weight, DimensionalWeight());
+    }
+
+    public decimal ShippingCost()
+    {
+        decimal baseCost = BillableWeight();
+        decimal zoneMultiplier = GetZoneMultiplier();
+        decimal speedMultiplier = GetSpeedMultiplier();
+        return baseCost * zoneMultiplier * speedMultiplier;
+    }
+
+    private decimal GetZoneMultiplier()
+    {
+        switch (ZoneCode.ToUpper())
+        {
+            case "A": return 1.0m;
+            case "B": return 1.2m;
+            case "C": return 1.5m;
+            default: return 2.0m; 
+        }
+    }
+
+    private decimal GetSpeedMultiplier()
+    {
+        switch (Speed.ToLower())
+        {
+            case "standard": return 1.0m;
+            case "express": return 2.0m;
+            default: return 1.5m; 
+        }
+    }
+}
+
+public class ShippingEstimator
+{
+    public static void Main(string[] args)
+    {
+        decimal length = GetValidDimension("length");
+        decimal width = GetValidDimension("width");
+        decimal height = GetValidDimension("height");
+        decimal weight = GetValidWeight();
+        string zoneCode = GetZoneCode();
+        string speed = GetSpeed();
+
+        Parcel parcel = new Parcel(length, width, height, weight, zoneCode, speed);
+
+        Console.WriteLine($"\nShipping Cost: {parcel.ShippingCost():F2}");
+    }
+
+    static decimal GetValidDimension(string dimensionName)
+    {
+        decimal dimension;
+        while (true)
+        {
+            Console.Write($"Enter {dimensionName}: ");
+            if (decimal.TryParse(Console.ReadLine(), out dimension) && dimension > 0 && dimension <= 108) 
+            {
+                return dimension;
+            }
+            Console.WriteLine($"Invalid {dimensionName}. Please enter a positive number less than or equal to 108.");
+        }
+    }
+
+    static decimal GetValidWeight()
+    {
+        decimal weight;
+        while (true)
+        {
+            Console.Write("Enter weight: ");
+            if (decimal.TryParse(Console.ReadLine(), out weight) && weight > 0)
+            {
+                return weight;
+            }
+            Console.WriteLine("Invalid weight. Please enter a positive number.");
+        }
+    }
+
+    static string GetZoneCode()
+    {
+        Console.Write("Enter zone code: ");
+        return Console.ReadLine();
+    }
+
+    static string GetSpeed()
+    {
+        Console.Write("Enter speed (standard/express): ");
+        return Console.ReadLine();
+    }
+}

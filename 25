@@ -1,0 +1,90 @@
+using System;
+
+public class ParkingSession
+{
+    public DateTime EntryTime { get; set; }
+    public DateTime ExitTime { get; set; }
+
+    public ParkingSession(DateTime entryTime, DateTime exitTime)
+    {
+        if (entryTime > exitTime)
+        {
+            throw new ArgumentException("Entry time cannot be later than exit time.");
+        }
+
+        EntryTime = entryTime;
+        ExitTime = exitTime;
+    }
+
+    public TimeSpan GetDuration()
+    {
+        return ExitTime - EntryTime;
+    }
+
+    public double CalculateHourlyFee(double hourlyRate)
+    {
+        double hours = Math.Ceiling(GetDuration().TotalHours);
+        return hours * hourlyRate;
+    }
+
+    public double CalculateFlatFee(double flatRate)
+    {
+        return flatRate;
+    }
+
+    public double CalculateProgressiveFee(double baseRate, double thresholdHours, double incrementalRate)
+    {
+        double totalHours = GetDuration().TotalHours;
+        double fee = baseRate;
+
+        if (totalHours > thresholdHours)
+        {
+            fee += Math.Ceiling(totalHours - thresholdHours) * incrementalRate;
+        }
+
+        return fee;
+    }
+
+    public string DetermineBestFee(double hourlyRate, double flatRate, double baseRate, double thresholdHours, double incrementalRate)
+    {
+        double hourlyFee = CalculateHourlyFee(hourlyRate);
+        double flatFee = CalculateFlatFee(flatRate);
+        double progressiveFee = CalculateProgressiveFee(baseRate, thresholdHours, incrementalRate);
+
+        double minFee = Math.Min(hourlyFee, Math.Min(flatFee, progressiveFee));
+
+        if (minFee == hourlyFee)
+        {
+            return $"Hourly: ${hourlyFee}";
+        }
+        else if (minFee == flatFee)
+        {
+            return $"Flat: ${flatFee}";
+        }
+        else
+        {
+            return $"Progressive: ${progressiveFee}";
+        }
+    }
+}
+
+public class Program
+{
+    public static void Main(string[] args)
+    {
+        DateTime entryTime = new DateTime(2024, 1, 1, 8, 0, 0);
+        DateTime exitTime = new DateTime(2024, 1, 1, 12, 30, 0);
+
+        ParkingSession session = new ParkingSession(entryTime, exitTime);
+
+        
+        double hourlyRate = 2.50;
+        double flatRate = 15.00;
+        double baseRate = 5.00;
+        double thresholdHours = 3.00;
+        double incrementalRate = 3.00;
+
+        string bestFee = session.DetermineBestFee(hourlyRate, flatRate, baseRate, thresholdHours, incrementalRate);
+        Console.WriteLine($"Best Fee: {bestFee}");
+    }
+}

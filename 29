@@ -1,0 +1,87 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class SensorStream
+{
+    private List<double> readings;
+
+    public SensorStream(List<double> readings)
+    {
+        this.readings = readings;
+    }
+
+    public List<double> MovingAverage(int windowSize)
+    {
+        if (windowSize > readings.Count || windowSize <= 0)
+        {
+            throw new ArgumentException("Window size must be positive and less than or equal to the number of readings.");
+        }
+
+        List<double> smoothedReadings = new List<double>();
+
+        for (int i = 0; i < readings.Count; i++)
+        {
+            double sum = 0;
+            int count = 0;
+
+            for (int j = Math.Max(0, i - windowSize + 1); j <= i; j++)
+            {
+                sum += readings[j];
+                count++;
+            }
+
+            smoothedReadings.Add(sum / count);
+        }
+
+        return smoothedReadings;
+    }
+
+    public List<int> DetectSpikes(double threshold, int windowSize)
+    {
+        List<double> smoothedReadings = MovingAverage(windowSize);
+        List<int> spikeIndices = new List<int>();
+
+        for (int i = 0; i < readings.Count; i++)
+        {
+            if (Math.Abs(readings[i] - smoothedReadings[i]) > threshold)
+            {
+                spikeIndices.Add(i);
+            }
+        }
+
+        return spikeIndices;
+    }
+
+    public static bool TryParseDouble(string input, out double result)
+    {
+        return double.TryParse(input, out result);
+    }
+}
+
+public class Program
+{
+    public static void Main(string[] args)
+    {
+        // Sample Data
+        List<double> sensorReadings = new List<double> { 10, 12, 15, 13, 14, 25, 16, 15, 13, 12, 11, 12 };
+        int windowSize = 3;
+        double spikeThreshold = 5.0;
+
+        SensorStream sensorStream = new SensorStream(sensorReadings);
+
+        try
+        {
+            List<double> smoothedReadings = sensorStream.MovingAverage(windowSize);
+            List<int> spikeIndices = sensorStream.DetectSpikes(spikeThreshold, windowSize);
+
+            Console.WriteLine($"Original Readings: [{string.Join(", ", sensorReadings)}]");
+            Console.WriteLine($"Smoothed Readings (Window Size = {windowSize}): [{string.Join(", ", smoothedReadings)}]");
+            Console.WriteLine($"Spike Indices (Threshold = {spikeThreshold}): [{string.Join(", ", spikeIndices)}]");
+        }
+        catch (ArgumentException e)
+        {
+            Console.WriteLine($"Error: {e.Message}");
+        }
+    }
+}

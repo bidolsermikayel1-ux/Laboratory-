@@ -1,0 +1,78 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+public class Account
+{
+    public string Username { get; set; }
+    public string Password { get; set; }
+
+    public Account(string username, string password)
+    {
+        Username = NormalizeUsername(username);
+        Password = password;
+    }
+
+    private string NormalizeUsername(string username)
+    {
+        username = username.ToLower().Trim();
+        username = Regex.Replace(username, @"\s+", "-"); 
+        return username;
+    }
+}
+
+public class UsernameValidator
+{
+    private static List<string> commonWords = new List<string> { "password", "123456", "qwerty" };
+
+    public static bool IsStrongPassword(string password)
+    {
+        if (password.Length < 8) return false;
+        if (!Regex.IsMatch(password, "[a-z]")) return false;
+        if (!Regex.IsMatch(password, "[A-Z]")) return false;
+        if (!Regex.IsMatch(password, "[0-9]")) return false;
+        if (!Regex.IsMatch(password, "[^a-zA-Z0-9]")) return false; 
+        if (commonWords.Any(w => password.ToLower().Contains(w))) return false;
+
+        return true;
+    }
+
+    public static void Main(string[] args)
+    {
+        List<Account> accounts = new List<Account>();
+
+        while (true)
+        {
+            Console.Write("Enter username (or 'exit'): ");
+            string username = Console.ReadLine();
+            if (username.ToLower() == "exit") break;
+
+            Console.Write("Enter password: ");
+            string password = Console.ReadLine();
+
+            Account account = new Account(username, password);
+
+            if (accounts.Any(a => a.Username == account.Username))
+            {
+                string originalUsername = account.Username;
+                int suffix = 1;
+                while (accounts.Any(a => a.Username == account.Username))
+                {
+                    account.Username = $"{originalUsername}{suffix}";
+                    suffix++;
+                }
+                Console.WriteLine($"Username already exists. Suggested username: {account.Username}");
+            }
+
+            if (!IsStrongPassword(account.Password))
+            {
+                Console.WriteLine("Password is not strong enough. Please use a stronger password.");
+                continue; // Don't add the account
+            }
+
+            accounts.Add(account);
+            Console.WriteLine($"Account created with username: {account.Username}");
+        }
+    }
+}
